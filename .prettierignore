@@ -1,0 +1,8 @@
+.svelte-kit/
+.idea/
+build/
+package/
+pnpm-lock.yaml
+static/
+src-tauri/target/
+src-tauri/gen/

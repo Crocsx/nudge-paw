@@ -1,13 +1,23 @@
 <script lang="ts">
+  import { listen } from "@tauri-apps/api/event";
   import { onMount } from "svelte";
   import * as api from "$lib/api";
+  import Calendars from "$lib/Calendars.svelte";
   import { petList } from "$lib/pets";
 
   const LEAD_MINUTES = [0, 1, 2, 5, 10, 15, 30];
 
   let settings = $state<api.Settings | null>(null);
+  let status = $state<api.Status | null>(null);
   let autostart = $state(false);
   let error = $state<string | null>(null);
+
+  async function refresh() {
+    [settings, status] = await Promise.all([
+      api.getSettings(),
+      api.getStatus(),
+    ]);
+  }
 
   /** Runs an action and shows what went wrong, if anything. */
   async function attempt(action: () => Promise<unknown>) {
@@ -19,7 +29,7 @@
       error = String(e);
       return false;
     } finally {
-      settings = await api.getSettings();
+      await refresh();
     }
   }
 
@@ -40,6 +50,8 @@
     void attempt(async () => {
       autostart = await api.getAutostart();
     });
+    const listening = listen("status-changed", refresh);
+    return () => void listening.then((stop) => stop());
   });
 </script>
 
@@ -62,7 +74,9 @@
     </p>
   {/if}
 
-  {#if settings}
+  {#if settings && status}
+    <Calendars {status} {attempt} />
+
     <fieldset>
       <legend class="mb-3 font-semibold">Your pet</legend>
       <div class="grid grid-cols-2 gap-4">

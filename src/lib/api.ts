@@ -7,12 +7,29 @@ export interface Settings {
   leadMinutes: number;
 }
 
+/** The OAuth client from the user's own Google Cloud project. */
+export interface GoogleClient {
+  id: string;
+  secret: string;
+}
+
 export interface CalendarEvent {
   key: string;
   title: string;
   /** ISO date in UTC. */
   start: string;
   joinUrl: string | null;
+}
+
+export interface Status {
+  google: {
+    /** Remembered from the last sign-in. */
+    clientId: string | null;
+    connected: boolean;
+    account: string | null;
+    error: string | null;
+  };
+  nextEvent: CalendarEvent | null;
 }
 
 export interface Reminder {
@@ -23,6 +40,12 @@ export interface Reminder {
 export const getSettings = () => invoke<Settings>("get_settings");
 export const savePreferences = (pet: PetId, leadMinutes: number) =>
   invoke<void>("save_preferences", { pet, leadMinutes });
+export const getStatus = () => invoke<Status>("get_status");
+/** Uses the remembered client when none is given. */
+export const connectGoogle = (client: GoogleClient | null) =>
+  invoke<boolean>("connect_google", { client });
+export const cancelConnect = () => invoke<void>("cancel_connect");
+export const disconnectGoogle = () => invoke<void>("disconnect_google");
 export const getAutostart = () => invoke<boolean>("get_autostart");
 export const setAutostart = (enabled: boolean) =>
   invoke<void>("set_autostart", { enabled });

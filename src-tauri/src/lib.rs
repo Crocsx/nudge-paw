@@ -1,6 +1,9 @@
 mod calendar;
 mod commands;
+mod google;
 mod overlay;
+mod scheduler;
+mod secrets;
 mod settings;
 mod tray;
 mod windows;
@@ -19,6 +22,10 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::get_settings,
             commands::save_preferences,
+            commands::get_status,
+            commands::connect_google,
+            commands::cancel_connect,
+            commands::disconnect_google,
             commands::get_autostart,
             commands::set_autostart,
             commands::test_reminder,
@@ -35,9 +42,13 @@ pub fn run() {
                 settings.update(|_| {})?;
             }
             app.manage(settings);
+            app.manage(google::Google::new());
+            app.manage(scheduler::Scheduler::default());
             app.manage(overlay::Overlay::default());
+            app.manage(commands::CancelSignIn::default());
 
             tray::create(app)?;
+            scheduler::start(app.handle());
             if first_launch {
                 windows::show_settings_soon(app.handle());
             }

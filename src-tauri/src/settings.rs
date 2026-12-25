@@ -1,5 +1,6 @@
 use std::{fs, path::PathBuf, sync::Mutex};
 
+use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 const MAX_LEAD_MINUTES: u32 = 60;
@@ -18,6 +19,8 @@ pub struct Settings {
     pub pet: Pet,
     /// How long before an event the pet shows up.
     pub lead_minutes: u32,
+    /// No reminders until then.
+    pub muted_until: Option<DateTime<Utc>>,
     pub feeds: Vec<FeedInfo>,
 }
 
@@ -28,11 +31,18 @@ pub struct FeedInfo {
     pub name: String,
 }
 
+impl Settings {
+    pub fn is_muted(&self, now: DateTime<Utc>) -> bool {
+        self.muted_until.is_some_and(|until| now < until)
+    }
+}
+
 impl Default for Settings {
     fn default() -> Self {
         Self {
             pet: Pet::default(),
             lead_minutes: 5,
+            muted_until: None,
             feeds: Vec::new(),
         }
     }

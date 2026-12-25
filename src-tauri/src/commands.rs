@@ -1,8 +1,8 @@
-//! What the settings page can ask for.
+//! What the settings page and the tray can ask for.
 
-use chrono::Utc;
+use chrono::{DateTime, Days, Local, NaiveTime, Utc};
 use serde::Serialize;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Manager, State};
 use tauri_plugin_autostart::ManagerExt;
 use tauri_plugin_opener::OpenerExt;
 use tokio::sync::Notify;
@@ -61,6 +61,39 @@ pub fn save_preferences(
         settings.pet = pet;
         settings.lead_minutes = lead_minutes;
     })
+}
+
+/// Mutes for some minutes, or until tomorrow when none are given.
+#[tauri::command]
+pub fn mute(minutes: Option<u32>, app: AppHandle) -> Result<(), String> {
+    let until = match minutes {
+        Some(minutes) => Utc::now() + chrono::Duration::minutes(minutes.into()),
+        None => tomorrow(Local::now()),
+    };
+    app.state::<SettingsStore>()
+        .update(|settings| settings.muted_until = Some(until))?;
+    overlay::clear(&app);
+    scheduler::status_changed(&app);
+    Ok(())
+}
+
+/// The coming midnight, or the first moment after it that exists: some places
+/// change their clocks at midnight.
+fn tomorrow(now: DateTime<Local>) -> DateTime<Utc> {
+    let midnight = (now.date_naive() + Days::new(1)).and_time(NaiveTime::MIN);
+    midnight
+        .and_local_timezone(Local)
+        .earliest()
+        .unwrap_or_else(|| now + Days::new(1))
+        .to_utc()
+}
+
+#[tauri::command]
+pub fn unmute(app: AppHandle) -> Result<(), String> {
+    app.state::<SettingsStore>()
+        .update(|settings| settings.muted_until = None)?;
+    scheduler::status_changed(&app);
+    Ok(())
 }
 
 #[tauri::command]
@@ -206,4 +239,17 @@ pub async fn test_reminder(app: AppHandle) -> Result<(), String> {
     overlay::remind(&app, event)
         .await
         .map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tomorrow_is_the_coming_midnight() {
+        let now = Local::now();
+        let midnight = tomorrow(now).with_timezone(&Local);
+        assert!(midnight > now);
+        assert_eq!(midnight.date_naive(), now.date_naive() + Days::new(1));
+    }
 }

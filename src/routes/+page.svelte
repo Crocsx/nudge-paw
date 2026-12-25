@@ -6,11 +6,29 @@
   import { petList } from "$lib/pets";
 
   const LEAD_MINUTES = [0, 1, 2, 5, 10, 15, 30];
+  const MUTE_OPTIONS = [
+    { label: "30 min", minutes: 30 },
+    { label: "1 hour", minutes: 60 },
+    { label: "2 hours", minutes: 120 },
+    { label: "Until tomorrow", minutes: null },
+  ];
 
   let settings = $state<api.Settings | null>(null);
   let status = $state<api.Status | null>(null);
   let autostart = $state(false);
   let error = $state<string | null>(null);
+  let now = $state(Date.now());
+
+  const mutedUntil = $derived.by(() => {
+    if (!settings?.mutedUntil) return null;
+    const until = new Date(settings.mutedUntil);
+    if (until.getTime() <= now) return null;
+    return until.toLocaleString([], {
+      weekday: "short",
+      hour: "numeric",
+      minute: "2-digit",
+    });
+  });
 
   async function refresh() {
     [settings, status] = await Promise.all([
@@ -51,7 +69,11 @@
       autostart = await api.getAutostart();
     });
     const listening = listen("status-changed", refresh);
-    return () => void listening.then((stop) => stop());
+    const timer = setInterval(() => (now = Date.now()), 1000);
+    return () => {
+      clearInterval(timer);
+      void listening.then((stop) => stop());
+    };
   });
 </script>
 
@@ -130,6 +152,29 @@
       >
         Show a test reminder
       </button>
+    </section>
+
+    <section class="space-y-3">
+      <h2 class="font-semibold">Mute</h2>
+      {#if mutedUntil}
+        <div class="flex items-center justify-between gap-4">
+          <p>Muted until {mutedUntil}</p>
+          <button class="button-secondary" onclick={() => attempt(api.unmute)}>
+            Unmute
+          </button>
+        </div>
+      {:else}
+        <div class="flex flex-wrap gap-2">
+          {#each MUTE_OPTIONS as { label, minutes } (label)}
+            <button
+              class="button-secondary"
+              onclick={() => attempt(() => api.mute(minutes))}
+            >
+              {label}
+            </button>
+          {/each}
+        </div>
+      {/if}
     </section>
   {/if}
 </main>

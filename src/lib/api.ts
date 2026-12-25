@@ -5,6 +5,8 @@ import type { PetId } from "./pets";
 export interface Settings {
   pet: PetId;
   leadMinutes: number;
+  /** ISO date; may be in the past. */
+  mutedUntil: string | null;
 }
 
 /** The OAuth client from the user's own Google Cloud project. */
@@ -41,6 +43,10 @@ export interface Reminder {
 export const getSettings = () => invoke<Settings>("get_settings");
 export const savePreferences = (pet: PetId, leadMinutes: number) =>
   invoke<void>("save_preferences", { pet, leadMinutes });
+/** Without a duration it lasts until tomorrow. */
+export const mute = (minutes: number | null) =>
+  invoke<void>("mute", { minutes });
+export const unmute = () => invoke<void>("unmute");
 export const getStatus = () => invoke<Status>("get_status");
 /** Uses the remembered client when none is given. */
 export const connectGoogle = (client: GoogleClient | null) =>

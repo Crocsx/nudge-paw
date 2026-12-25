@@ -57,6 +57,13 @@ pub async fn remind(app: &AppHandle, event: Event) -> tauri::Result<()> {
     Ok(())
 }
 
+/// Sends the pet away and drops everything that is waiting.
+pub fn clear(app: &AppHandle) {
+    let overlay = app.state::<Overlay>();
+    overlay.queue.lock().unwrap().clear();
+    overlay.dismissed.store(true, Ordering::Relaxed);
+}
+
 fn create(app: &AppHandle) -> tauri::Result<WebviewWindow> {
     WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("overlay".into()))
         .title("Nudge Paw reminder")

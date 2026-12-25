@@ -203,11 +203,15 @@ async fn remind_loop(app: AppHandle) {
     let mut announced = Announced::default();
     loop {
         let settings = app.state::<SettingsStore>().get();
-        let lead = chrono::Duration::minutes(settings.lead_minutes.into());
-        let events = app.state::<Scheduler>().events();
-        for event in announced.take_due(&events, Utc::now(), lead) {
-            if let Err(e) = overlay::remind(&app, event).await {
-                eprintln!("could not show reminder: {e}");
+        let now = Utc::now();
+        // Events that are still ahead when the mute ends get their reminder.
+        if !settings.is_muted(now) {
+            let lead = chrono::Duration::minutes(settings.lead_minutes.into());
+            let events = app.state::<Scheduler>().events();
+            for event in announced.take_due(&events, now, lead) {
+                if let Err(e) = overlay::remind(&app, event).await {
+                    eprintln!("could not show reminder: {e}");
+                }
             }
         }
         tokio::time::sleep(Duration::from_secs(1)).await;

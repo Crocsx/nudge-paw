@@ -1,4 +1,6 @@
+mod calendar;
 mod commands;
+mod overlay;
 mod settings;
 mod tray;
 mod windows;
@@ -19,6 +21,12 @@ pub fn run() {
             commands::save_preferences,
             commands::get_autostart,
             commands::set_autostart,
+            commands::test_reminder,
+            overlay::next_reminder,
+            overlay::walk,
+            overlay::set_paused,
+            overlay::dismiss,
+            overlay::join,
         ])
         .setup(|app| {
             let path = app.path().app_config_dir()?.join("settings.json");
@@ -27,6 +35,7 @@ pub fn run() {
                 settings.update(|_| {})?;
             }
             app.manage(settings);
+            app.manage(overlay::Overlay::default());
 
             tray::create(app)?;
             if first_launch {

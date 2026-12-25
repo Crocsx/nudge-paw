@@ -1,7 +1,20 @@
 @import "tailwindcss";
 
 @layer components {
+  .button-primary,
+  .button-secondary {
+    @apply shrink-0 cursor-pointer rounded-lg px-4 py-2 font-medium;
+  }
+
   .field {
     @apply w-full rounded-lg border border-stone-300 bg-white px-3 py-2 dark:border-stone-600 dark:bg-stone-800;
+  }
+
+  .button-primary {
+    @apply bg-orange-700 text-white hover:bg-orange-800;
+  }
+
+  .button-secondary {
+    @apply border border-stone-300 hover:bg-stone-200 dark:border-stone-600 dark:hover:bg-stone-800;
   }
 }

@@ -110,6 +110,12 @@
           onchange={(e) => toggleAutostart(e.currentTarget)}
         />
       </label>
+      <button
+        class="button-secondary"
+        onclick={() => attempt(api.testReminder)}
+      >
+        Show a test reminder
+      </button>
     </section>
   {/if}
 </main>

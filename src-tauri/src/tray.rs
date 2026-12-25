@@ -4,13 +4,14 @@ use tauri::{
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
 };
 
-use crate::windows;
+use crate::{commands, windows};
 
 pub fn create(app: &App) -> tauri::Result<()> {
     let settings = MenuItem::with_id(app, "settings", "Settings", true, None::<&str>)?;
+    let test = MenuItem::with_id(app, "test", "Show a test reminder", true, None::<&str>)?;
     let separator = PredefinedMenuItem::separator(app)?;
     let quit = MenuItem::with_id(app, "quit", "Quit Nudge Paw", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&settings, &separator, &quit])?;
+    let menu = Menu::with_items(app, &[&settings, &test, &separator, &quit])?;
 
     let mut tray = TrayIconBuilder::new()
         .tooltip("Nudge Paw")
@@ -29,6 +30,10 @@ pub fn create(app: &App) -> tauri::Result<()> {
         })
         .on_menu_event(|app, event| match event.id.as_ref() {
             "settings" => windows::show_settings_soon(app),
+            "test" => {
+                let app = app.clone();
+                tauri::async_runtime::spawn(commands::test_reminder(app));
+            }
             "quit" => app.exit(0),
             _ => {}
         });

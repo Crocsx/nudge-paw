@@ -31,6 +31,14 @@ pub async fn save(name: &str, value: String) -> Result<(), String> {
     run(name, move |entry| entry.set_password(&value)).await
 }
 
+pub async fn clear(name: &str) -> Result<(), String> {
+    run(name, |entry| match entry.delete_credential() {
+        Err(Error::NoEntry) => Ok(()),
+        other => other,
+    })
+    .await
+}
+
 /// 256 random bits, safe to use in URLs.
 pub fn random_token() -> String {
     let mut bytes = [0u8; 32];

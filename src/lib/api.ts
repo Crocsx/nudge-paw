@@ -29,6 +29,7 @@ export interface Status {
     account: string | null;
     error: string | null;
   };
+  feeds: { id: string; name: string; error: string | null }[];
   nextEvent: CalendarEvent | null;
 }
 
@@ -46,6 +47,8 @@ export const connectGoogle = (client: GoogleClient | null) =>
   invoke<boolean>("connect_google", { client });
 export const cancelConnect = () => invoke<void>("cancel_connect");
 export const disconnectGoogle = () => invoke<void>("disconnect_google");
+export const addFeed = (link: string) => invoke<void>("add_feed", { link });
+export const removeFeed = (id: string) => invoke<void>("remove_feed", { id });
 export const getAutostart = () => invoke<boolean>("get_autostart");
 export const setAutostart = (enabled: boolean) =>
   invoke<void>("set_autostart", { enabled });

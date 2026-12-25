@@ -1,5 +1,6 @@
 mod calendar;
 mod commands;
+mod feeds;
 mod google;
 mod overlay;
 mod scheduler;
@@ -26,6 +27,8 @@ pub fn run() {
             commands::connect_google,
             commands::cancel_connect,
             commands::disconnect_google,
+            commands::add_feed,
+            commands::remove_feed,
             commands::get_autostart,
             commands::set_autostart,
             commands::test_reminder,

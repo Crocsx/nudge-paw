@@ -1,6 +1,10 @@
 //! Keeps the calendars fresh and sends the pet out in time.
 
-use std::{collections::HashMap, sync::Mutex, time::Duration};
+use std::{
+    collections::HashMap,
+    sync::Mutex,
+    time::{Duration, Instant},
+};
 
 use chrono::{DateTime, Utc};
 use tauri::{AppHandle, Emitter, Manager};
@@ -8,20 +12,23 @@ use tokio::sync::Notify;
 
 use crate::{
     calendar::{Event, merge},
+    feeds,
     google::{self, Account, Google},
     overlay, secrets,
-    settings::SettingsStore,
+    settings::{FeedInfo, SettingsStore},
     windows,
 };
 
 const SYNC_GOOGLE_EVERY: Duration = Duration::from_secs(120);
+/// Links return the whole calendar each time, and only change now and then.
+const SYNC_FEEDS_EVERY: Duration = Duration::from_secs(300);
 
 /// The Google account's name in [`Scheduler`] and in the keyring.
 pub const GOOGLE: &str = "google";
 
 #[derive(Default)]
 pub struct Scheduler {
-    /// By name; for now only [`GOOGLE`].
+    /// By feed id, or [`GOOGLE`].
     sources: Mutex<HashMap<String, Source>>,
     sync_now: Notify,
 }
@@ -76,6 +83,10 @@ pub fn status_changed(app: &AppHandle) {
     let _ = app.emit("status-changed", ());
 }
 
+pub fn feed_secret(id: &str) -> String {
+    format!("feed-{id}")
+}
+
 pub async fn save_account(account: &Account) -> Result<(), String> {
     let json = serde_json::to_string(account).map_err(|e| e.to_string())?;
     secrets::save(GOOGLE, json).await
@@ -83,6 +94,7 @@ pub async fn save_account(account: &Account) -> Result<(), String> {
 
 pub fn start(app: &AppHandle) {
     tauri::async_runtime::spawn(sync_google_loop(app.clone()));
+    tauri::async_runtime::spawn(sync_feeds_loop(app.clone()));
     tauri::async_runtime::spawn(remind_loop(app.clone()));
 }
 
@@ -148,6 +160,42 @@ async fn sync_google(app: &AppHandle, google: &Google, scheduler: &Scheduler) {
             let _ = windows::show_settings(app);
         }
         Err(e) => scheduler.set_error(app, GOOGLE, e.to_string()),
+    }
+}
+
+async fn sync_feeds_loop(app: AppHandle) {
+    let settings = app.state::<SettingsStore>();
+    loop {
+        let started = Instant::now();
+        for feed in settings.get().feeds {
+            sync_feed(&app, &feed).await;
+        }
+        tokio::time::sleep(SYNC_FEEDS_EVERY.saturating_sub(started.elapsed())).await;
+    }
+}
+
+async fn sync_feed(app: &AppHandle, feed: &FeedInfo) {
+    let result = async {
+        let link = secrets::load(&feed_secret(&feed.id))
+            .await?
+            .ok_or("The link is missing. Remove this calendar and add it again.")?;
+        feeds::fetch(feeds::parse_link(&link)?).await
+    }
+    .await;
+    // Removed while it was loading.
+    if !app.state::<SettingsStore>().get().feeds.contains(feed) {
+        return;
+    }
+    let scheduler = app.state::<Scheduler>();
+    match result {
+        Ok(loaded) => {
+            let source = Source {
+                events: loaded.events,
+                ..Source::default()
+            };
+            scheduler.set(app, &feed.id, source);
+        }
+        Err(e) => scheduler.set_error(app, &feed.id, e),
     }
 }
 

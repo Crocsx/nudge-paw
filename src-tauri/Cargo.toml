@@ -32,6 +32,8 @@ chrono = { version = "0.4", features = ["serde"] }
 reqwest = { version = "0.13", features = ["json", "form", "query"] }
 tokio = { version = "1", features = ["net", "time", "sync", "macros", "io-util"] }
 keyring = { version = "3", default-features = false, features = ["windows-native", "sync-secret-service", "crypto-rust"] }
+calcard = { version = "0.3", default-features = false }
+iana-time-zone = "0.1"
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration

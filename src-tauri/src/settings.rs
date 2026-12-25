@@ -18,6 +18,14 @@ pub struct Settings {
     pub pet: Pet,
     /// How long before an event the pet shows up.
     pub lead_minutes: u32,
+    pub feeds: Vec<FeedInfo>,
+}
+
+/// A calendar added by link. The link itself is a secret and kept elsewhere.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct FeedInfo {
+    pub id: String,
+    pub name: String,
 }
 
 impl Default for Settings {
@@ -25,6 +33,7 @@ impl Default for Settings {
         Self {
             pet: Pet::default(),
             lead_minutes: 5,
+            feeds: Vec::new(),
         }
     }
 }

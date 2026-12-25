@@ -9,6 +9,8 @@
 
   let { status, attempt }: Props = $props();
 
+  let link = $state("");
+  let adding = $state(false);
   let clientId = $state("");
   let clientSecret = $state("");
   let connecting = $state(false);
@@ -22,6 +24,13 @@
     });
     return `Next: ${status.nextEvent.title}, ${time}`;
   });
+
+  async function addFeed(event: SubmitEvent) {
+    event.preventDefault();
+    adding = true;
+    if (await attempt(() => api.addFeed(link))) link = "";
+    adding = false;
+  }
 
   async function connect(client: api.GoogleClient | null) {
     connecting = true;
@@ -57,7 +66,7 @@
 <section class="space-y-4">
   <h2 class="font-semibold">Calendars</h2>
 
-  {#if google.connected}
+  {#if google.connected || status.feeds.length}
     <ul class="space-y-3">
       {#if google.connected}
         {@render row(
@@ -67,11 +76,50 @@
           api.disconnectGoogle,
         )}
       {/if}
+      {#each status.feeds as feed (feed.id)}
+        {@render row(feed.name, feed.error, "Remove", () =>
+          api.removeFeed(feed.id),
+        )}
+      {/each}
     </ul>
     <p class="hint">{nextEvent}</p>
   {:else}
     <p class="hint">No calendar yet. Add one to get reminders.</p>
   {/if}
+
+  <form class="space-y-2" onsubmit={addFeed}>
+    <label class="block" for="link">Add a calendar by link</label>
+    <div class="flex gap-2">
+      <input
+        id="link"
+        class="field"
+        type="password"
+        autocomplete="off"
+        placeholder="https://….ics"
+        required
+        bind:value={link}
+      />
+      <button class="button-primary" disabled={adding}>
+        {adding ? "Adding…" : "Add"}
+      </button>
+    </div>
+    <details class="hint">
+      <summary class="cursor-pointer">Where do I find the link?</summary>
+      <ul class="mt-2 list-disc space-y-1 pl-5">
+        <li>
+          Google Calendar (web): Settings, your calendar, Integrate calendar,
+          <em>Secret address in iCal format</em>.
+        </li>
+        <li>
+          Outlook (web): Settings, Calendar, Shared calendars,
+          <em>Publish a calendar</em>, then copy the ICS link.
+        </li>
+        <li>
+          Anyone with this link can read the calendar, so keep it private.
+        </li>
+      </ul>
+    </details>
+  </form>
 
   {#if !google.connected}
     {#if google.error}
@@ -97,12 +145,12 @@
         <summary class="cursor-pointer">
           {google.clientId
             ? "Use another Google client ID"
-            : "Sign in with Google"}
+            : "Or sign in with Google"}
         </summary>
         <form class="mt-3 space-y-3" onsubmit={connectWithClient}>
           <p class="hint">
-            This needs your own Google client ID. The README explains how to
-            create one.
+            Updates faster than a link, but needs your own Google client ID. The
+            README explains how to create one.
           </p>
           <label class="block">
             Client ID

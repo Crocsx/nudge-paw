@@ -9,10 +9,12 @@ use tokio::sync::Notify;
 
 use crate::{
     calendar::Event,
+    feeds,
     google::{Client, Google},
     overlay,
     scheduler::{self, GOOGLE, Scheduler, Source},
-    settings::{Pet, Settings, SettingsStore},
+    secrets,
+    settings::{FeedInfo, Pet, Settings, SettingsStore},
 };
 
 /// Lets the settings page give up on a sign-in the user abandoned.
@@ -23,6 +25,7 @@ pub struct CancelSignIn(Notify);
 #[serde(rename_all = "camelCase")]
 pub struct Status {
     google: GoogleStatus,
+    feeds: Vec<FeedStatus>,
     next_event: Option<Event>,
 }
 
@@ -33,6 +36,13 @@ struct GoogleStatus {
     client_id: Option<String>,
     connected: bool,
     account: Option<String>,
+    error: Option<String>,
+}
+
+#[derive(Serialize)]
+struct FeedStatus {
+    #[serde(flatten)]
+    info: FeedInfo,
     error: Option<String>,
 }
 
@@ -57,6 +67,7 @@ pub fn save_preferences(
 pub async fn get_status(
     google: State<'_, Google>,
     scheduler: State<'_, Scheduler>,
+    settings: State<'_, SettingsStore>,
 ) -> Result<Status, String> {
     let account = google.account().await;
     let source = scheduler.source(GOOGLE);
@@ -68,6 +79,15 @@ pub async fn get_status(
             account: source.account,
             error: source.error,
         },
+        feeds: settings
+            .get()
+            .feeds
+            .into_iter()
+            .map(|info| FeedStatus {
+                error: scheduler.source(&info.id).error,
+                info,
+            })
+            .collect(),
         next_event: scheduler.events().into_iter().find(|e| e.start > now),
     })
 }
@@ -123,6 +143,43 @@ pub async fn disconnect_google(
         Some(account) => scheduler::save_account(&account).await,
         None => Ok(()),
     }
+}
+
+/// Adds a calendar by its iCal link, after checking that the link works.
+#[tauri::command]
+pub async fn add_feed(
+    link: String,
+    app: AppHandle,
+    scheduler: State<'_, Scheduler>,
+    settings: State<'_, SettingsStore>,
+) -> Result<(), String> {
+    let url = feeds::parse_link(&link)?;
+    let host = url.host_str().unwrap_or("Calendar").to_owned();
+    let feed = feeds::fetch(url.clone()).await?;
+    let info = FeedInfo {
+        id: secrets::random_token(),
+        name: feed.name.unwrap_or(host),
+    };
+    secrets::save(&scheduler::feed_secret(&info.id), url.into()).await?;
+    settings.update(|settings| settings.feeds.push(info.clone()))?;
+    let source = Source {
+        events: feed.events,
+        ..Source::default()
+    };
+    scheduler.set(&app, &info.id, source);
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn remove_feed(
+    id: String,
+    app: AppHandle,
+    scheduler: State<'_, Scheduler>,
+    settings: State<'_, SettingsStore>,
+) -> Result<(), String> {
+    settings.update(|settings| settings.feeds.retain(|feed| feed.id != id))?;
+    scheduler.remove(&app, &id);
+    secrets::clear(&scheduler::feed_secret(&id)).await
 }
 
 #[tauri::command]

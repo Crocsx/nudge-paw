@@ -11,27 +11,41 @@
   }
 </script>
 
-<main class="container">
-  <h1>Welcome to Tauri + Svelte</h1>
+<main class="page m-2">
+  <h1 class="my-[0.67em] text-[2em] font-bold">Welcome to Tauri + Svelte</h1>
 
   <div class="row">
     <a href="https://vite.dev" target="_blank">
-      <img src="/vite.svg" class="logo vite" alt="Vite Logo" />
+      <img
+        src="/vite.svg"
+        class="logo vite box-content inline"
+        alt="Vite Logo"
+      />
     </a>
     <a href="https://tauri.app" target="_blank">
-      <img src="/tauri.svg" class="logo tauri" alt="Tauri Logo" />
+      <img
+        src="/tauri.svg"
+        class="logo tauri box-content inline"
+        alt="Tauri Logo"
+      />
     </a>
     <a href="https://svelte.dev" target="_blank">
-      <img src="/svelte.svg" class="logo svelte-kit" alt="SvelteKit Logo" />
+      <img
+        src="/svelte.svg"
+        class="logo svelte-kit box-content inline"
+        alt="SvelteKit Logo"
+      />
     </a>
   </div>
-  <p>Click on the Tauri, Vite, and SvelteKit logos to learn more.</p>
+  <p class="my-[1em]">
+    Click on the Tauri, Vite, and SvelteKit logos to learn more.
+  </p>
 
   <form class="row" onsubmit={greet}>
     <input id="greet-input" placeholder="Enter a name..." bind:value={name} />
     <button type="submit">Greet</button>
   </form>
-  <p>{greetMsg}</p>
+  <p class="my-[1em]">{greetMsg}</p>
 </main>
 
 <style>
@@ -57,8 +71,7 @@
     -webkit-text-size-adjust: 100%;
   }
 
-  .container {
-    margin: 0;
+  .page {
     padding-top: 10vh;
     display: flex;
     flex-direction: column;

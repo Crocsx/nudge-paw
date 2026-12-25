@@ -1,1 +1,7 @@
 @import "tailwindcss";
+
+@layer components {
+  .field {
+    @apply w-full rounded-lg border border-stone-300 bg-white px-3 py-2 dark:border-stone-600 dark:bg-stone-800;
+  }
+}

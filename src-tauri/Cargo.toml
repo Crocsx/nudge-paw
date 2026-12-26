@@ -35,6 +35,10 @@ keyring = { version = "3", default-features = false, features = ["windows-native
 calcard = { version = "0.3", default-features = false }
 iana-time-zone = "0.1"
 
+[target.'cfg(target_os = "linux")'.dependencies]
+# The version Tauri uses.
+gtk = "0.19"
+
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
 [profile.release]

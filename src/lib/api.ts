@@ -69,6 +69,10 @@ export const testReminder = () => invoke<void>("test_reminder");
 export const nextReminder = () => invoke<Reminder | null>("next_reminder");
 /** Resolves when the reminder is over. */
 export const walk = () => invoke<void>("walk");
+/** Only these parts of the overlay take the mouse. */
+export const setSolid = (
+  areas: { x: number; y: number; width: number; height: number }[],
+) => invoke<void>("set_solid", { areas });
 export const setPaused = (paused: boolean) =>
   invoke<void>("set_paused", { paused });
 export const dismiss = () => invoke<void>("dismiss");

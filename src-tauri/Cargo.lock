@@ -2436,6 +2436,7 @@ dependencies = [
  "calcard",
  "chrono",
  "getrandom 0.4.4",
+ "gtk",
  "iana-time-zone",
  "keyring",
  "reqwest",

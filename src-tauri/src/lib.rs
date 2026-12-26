@@ -36,6 +36,7 @@ pub fn run() {
             commands::test_reminder,
             overlay::next_reminder,
             overlay::walk,
+            overlay::set_solid,
             overlay::set_paused,
             overlay::dismiss,
             overlay::join,

@@ -1,5 +1,6 @@
 //! The small transparent window the pet lives in. Only this window moves
-//! across the screens, so the rest of the desktop stays clickable.
+//! across the screens, and only the pet and its speech bubble take the mouse, so
+//! the rest of the desktop stays clickable.
 
 use std::{
     collections::VecDeque,
@@ -11,7 +12,7 @@ use std::{
 };
 
 use chrono::{DateTime, Utc};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use tauri::{
     AppHandle, Emitter, Manager, PhysicalPosition, State, WebviewUrl, WebviewWindow,
     WebviewWindowBuilder,
@@ -44,10 +45,27 @@ const TURN: Duration = Duration::from_secs(30);
 pub struct Overlay {
     queue: Mutex<VecDeque<Waiting>>,
     current: Mutex<Option<Waiting>>,
+    /// The parts of the window that take the mouse.
+    solid: Mutex<Vec<Area>>,
     paused: AtomicBool,
     dismissed: AtomicBool,
     /// Where on the track the pet appeared.
     start: Mutex<f64>,
+}
+
+/// In logical pixels, from the top left of the window.
+#[derive(Clone, Copy, Deserialize)]
+pub struct Area {
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+}
+
+impl Area {
+    fn contains(&self, x: f64, y: f64) -> bool {
+        (self.x..self.x + self.width).contains(&x) && (self.y..self.y + self.height).contains(&y)
+    }
 }
 
 #[derive(Clone)]
@@ -286,6 +304,7 @@ pub async fn walk(window: WebviewWindow, overlay: State<'_, Overlay>) -> tauri::
     let mut target = track.destination(position, random());
     let mut resting = 0.0;
     let mut motion = None;
+    let mut clicks_through = None;
     let mut ticks = interval(Duration::from_millis(16));
     ticks.set_missed_tick_behavior(MissedTickBehavior::Skip);
     let started = Instant::now();
@@ -297,6 +316,13 @@ pub async fn walk(window: WebviewWindow, overlay: State<'_, Overlay>) -> tauri::
         last = Instant::now();
         if overlay.dismissed.load(Ordering::Relaxed) {
             return Ok(());
+        }
+        if !cfg!(target_os = "linux") {
+            let through = !is_pointed_at(&window, &overlay)?;
+            if clicks_through != Some(through) {
+                clicks_through = Some(through);
+                window.set_ignore_cursor_events(through)?;
+            }
         }
         if overlay.paused.load(Ordering::Relaxed) {
             continue;
@@ -346,6 +372,66 @@ pub async fn walk(window: WebviewWindow, overlay: State<'_, Overlay>) -> tauri::
             window.emit_to(LABEL, "motion", next)?;
         }
     }
+}
+
+/// Sets the parts of the window that take the mouse; clicks elsewhere go to
+/// whatever is behind it.
+#[tauri::command]
+pub fn set_solid(
+    areas: Vec<Area>,
+    window: WebviewWindow,
+    overlay: State<'_, Overlay>,
+) -> tauri::Result<()> {
+    #[cfg(target_os = "linux")]
+    {
+        let (window, areas) = (window.clone(), areas.clone());
+        window.clone().run_on_main_thread(move || {
+            if let Err(e) = shape_input(&window, &areas) {
+                eprintln!("could not make the reminder click-through: {e}");
+            }
+        })?;
+    }
+    // Elsewhere `walk` watches the mouse.
+    #[cfg(not(target_os = "linux"))]
+    let _ = window;
+    *overlay.solid.lock().unwrap() = areas;
+    Ok(())
+}
+
+/// Leaves it to the window system. Under XWayland an app cannot see the mouse
+/// outside its own windows, so watching it would not work.
+#[cfg(target_os = "linux")]
+fn shape_input(window: &WebviewWindow, areas: &[Area]) -> tauri::Result<()> {
+    use gtk::{
+        cairo::{RectangleInt, Region},
+        prelude::WidgetExt,
+    };
+
+    let areas: Vec<_> = areas
+        .iter()
+        .map(|area| {
+            RectangleInt::new(
+                area.x.floor() as i32,
+                area.y.floor() as i32,
+                area.width.ceil() as i32,
+                area.height.ceil() as i32,
+            )
+        })
+        .collect();
+    window
+        .gtk_window()?
+        .input_shape_combine_region(Some(&Region::create_rectangles(&areas)));
+    Ok(())
+}
+
+fn is_pointed_at(window: &WebviewWindow, overlay: &Overlay) -> tauri::Result<bool> {
+    let mouse = window.cursor_position()?;
+    let corner = window.inner_position()?;
+    let scale = window.scale_factor()?;
+    let x = (mouse.x - f64::from(corner.x)) / scale;
+    let y = (mouse.y - f64::from(corner.y)) / scale;
+    let solid = overlay.solid.lock().unwrap();
+    Ok(solid.iter().any(|area| area.contains(x, y)))
 }
 
 fn approach(from: f64, to: f64, step: f64) -> f64 {

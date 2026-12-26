@@ -10,11 +10,16 @@
   /** How long the pet waits for a mouse that rests on it. */
   const MAX_PAUSE_MS = 8000;
 
+  /** Long enough to move the mouse from the pet to its speech bubble. */
+  const RESUME_MS = 600;
+
   type Phase = "offstage" | "out" | "leaving";
 
   let reminder = $state<api.Reminder | null>(null);
   let phase = $state<Phase>("offstage");
   let hovered = $state(false);
+  let bubble = $state<HTMLElement>();
+  let animal = $state<HTMLElement>();
   let motion = $state<api.Motion>({ facesLeft: false, resting: false });
   let now = $state(Date.now());
 
@@ -34,6 +39,7 @@
   async function show(next: api.Reminder) {
     reminder = next;
     phase = "offstage";
+    await api.setSolid([]);
     hovered = false;
     motion = { facesLeft: false, resting: false };
     pointer = null;
@@ -41,8 +47,16 @@
     await wait(50);
     phase = "out";
     await wait(TRANSITION_MS);
+    await api.setSolid(
+      [bubble, animal].flatMap((element) => {
+        if (!element) return [];
+        const { x, y, width, height } = element.getBoundingClientRect();
+        return [{ x, y, width, height }];
+      }),
+    );
     await api.walk();
     phase = "leaving";
+    await api.setSolid([]);
     await wait(TRANSITION_MS);
     reminder = null;
   }
@@ -108,9 +122,13 @@
       class="stage {phase} flex h-full flex-col items-center justify-end"
       role="alert"
       onmousemove={pointerMoved}
-      onmouseleave={() => pause(false)}
+      onmouseleave={() => {
+        clearTimeout(resumeTimer);
+        resumeTimer = setTimeout(() => pause(false), RESUME_MS);
+      }}
     >
       <div
+        bind:this={bubble}
         class="relative mb-3 w-72 rounded-2xl border border-stone-200 bg-white px-4 py-3 text-stone-900 shadow-md"
       >
         <button
@@ -139,6 +157,7 @@
         ></span>
       </div>
       <div
+        bind:this={animal}
         class={[
           "w-32 transition-transform duration-200",
           { "-scale-x-100": motion.facesLeft },

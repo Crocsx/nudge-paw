@@ -209,7 +209,7 @@ async fn remind_loop(app: AppHandle) {
             let lead = chrono::Duration::minutes(settings.lead_minutes.into());
             let events = app.state::<Scheduler>().events();
             for event in announced.take_due(&events, now, lead) {
-                if let Err(e) = overlay::remind(&app, event).await {
+                if let Err(e) = overlay::remind(&app, event, true).await {
                     eprintln!("could not show reminder: {e}");
                 }
             }

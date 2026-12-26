@@ -1,11 +1,11 @@
-use std::{fs, path::PathBuf, sync::Mutex};
+use std::{collections::HashMap, fs, path::PathBuf, sync::Mutex};
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 const MAX_LEAD_MINUTES: u32 = 60;
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Pet {
     #[default]
@@ -21,6 +21,10 @@ pub enum Pet {
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
     pub pet: Pet,
+    /// The cosmetics each pet wears. Only the frontend knows what they are.
+    pub outfits: HashMap<Pet, Vec<String>>,
+    /// How many reminders were shown, which unlocks cosmetics.
+    pub walks: u32,
     /// How long before an event the pet shows up.
     pub lead_minutes: u32,
     /// No reminders until then.
@@ -45,6 +49,8 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             pet: Pet::default(),
+            outfits: HashMap::new(),
+            walks: 0,
             lead_minutes: 5,
             muted_until: None,
             feeds: Vec::new(),
@@ -113,13 +119,25 @@ mod tests {
             .update(|settings| {
                 settings.pet = Pet::Dog;
                 settings.lead_minutes = 999;
+                settings.outfits.insert(Pet::Dog, vec!["scarf".into()]);
             })
             .unwrap();
 
         let (store, first) = SettingsStore::load(path);
         assert!(!first);
         assert_eq!(store.get().pet, Pet::Dog);
+        assert_eq!(store.get().outfits[&Pet::Dog], ["scarf"]);
         assert_eq!(store.get().lead_minutes, MAX_LEAD_MINUTES);
         fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn reads_settings_from_before_cosmetics() {
+        let json = r#"{"pet":"dog","leadMinutes":10,"mutedUntil":null,"feeds":[]}"#;
+        let settings: Settings = serde_json::from_str(json).unwrap();
+        assert_eq!(settings.pet, Pet::Dog);
+        assert_eq!(settings.lead_minutes, 10);
+        assert_eq!(settings.walks, 0);
+        assert!(settings.outfits.is_empty());
     }
 }

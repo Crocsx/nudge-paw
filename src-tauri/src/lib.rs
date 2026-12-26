@@ -23,6 +23,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::get_settings,
             commands::save_preferences,
+            commands::set_outfit,
             commands::mute,
             commands::unmute,
             commands::get_status,

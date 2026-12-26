@@ -63,6 +63,17 @@ pub fn save_preferences(
     })
 }
 
+#[tauri::command]
+pub fn set_outfit(
+    pet: Pet,
+    outfit: Vec<String>,
+    settings: State<'_, SettingsStore>,
+) -> Result<(), String> {
+    settings.update(|settings| {
+        settings.outfits.insert(pet, outfit);
+    })
+}
+
 /// Mutes for some minutes, or until tomorrow when none are given.
 #[tauri::command]
 pub fn mute(minutes: Option<u32>, app: AppHandle) -> Result<(), String> {
@@ -236,7 +247,7 @@ pub fn set_autostart(enabled: bool, app: AppHandle) -> Result<(), String> {
 pub async fn test_reminder(app: AppHandle) -> Result<(), String> {
     let start = Utc::now() + chrono::Duration::minutes(5);
     let event = Event::new("test", Some("Test reminder"), start, None);
-    overlay::remind(&app, event)
+    overlay::remind(&app, event, false)
         .await
         .map_err(|e| e.to_string())
 }

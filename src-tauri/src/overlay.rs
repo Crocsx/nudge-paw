@@ -22,6 +22,7 @@ use tokio::time::{Instant, MissedTickBehavior, interval};
 
 use crate::{
     calendar::Event,
+    scheduler,
     settings::{Pet, SettingsStore},
 };
 
@@ -71,14 +72,20 @@ impl Area {
 #[derive(Clone)]
 struct Waiting {
     event: Event,
+    /// Whether it counts as a walk. Tests do not.
+    counts: bool,
     /// When the pet stops reminding. Set once it was shown.
     leaves_at: Option<DateTime<Utc>>,
 }
 
 impl Waiting {
-    fn show(&mut self, now: DateTime<Utc>) {
+    /// Marks it as shown. Returns whether that is a new walk: later turns of
+    /// the same reminder are not.
+    fn show(&mut self, now: DateTime<Utc>) -> bool {
+        let first_time = self.leaves_at.is_none();
         self.leaves_at
             .get_or_insert_with(|| leaves_at(self.event.start, now));
+        first_time && self.counts
     }
 }
 
@@ -94,14 +101,16 @@ struct Motion {
 pub struct Reminder {
     event: Event,
     pet: Pet,
+    outfit: Vec<String>,
 }
 
 /// Queues a reminder; several at once take turns. Must not run on the
 /// main thread, where creating a window deadlocks on Windows.
-pub async fn remind(app: &AppHandle, event: Event) -> tauri::Result<()> {
+pub async fn remind(app: &AppHandle, event: Event, counts: bool) -> tauri::Result<()> {
     let overlay = app.state::<Overlay>();
     overlay.queue.lock().unwrap().push_back(Waiting {
         event,
+        counts,
         leaves_at: None,
     });
     if app.get_webview_window(LABEL).is_none() {
@@ -267,9 +276,7 @@ pub async fn next_reminder(
     settings: State<'_, SettingsStore>,
 ) -> tauri::Result<Option<Reminder>> {
     let mut next = overlay.queue.lock().unwrap().pop_front();
-    if let Some(next) = &mut next {
-        next.show(Utc::now());
-    }
+    let new_walk = next.as_mut().is_some_and(|next| next.show(Utc::now()));
     *overlay.current.lock().unwrap() = next.clone();
     overlay.paused.store(false, Ordering::Relaxed);
     overlay.dismissed.store(false, Ordering::Relaxed);
@@ -285,9 +292,21 @@ pub async fn next_reminder(
     window.show()?;
     // Some window managers pick their own spot when a window appears.
     place(&window, spot.x, spot.y)?;
+    if new_walk {
+        if let Err(e) = settings.update(|settings| settings.walks += 1) {
+            eprintln!("{e}");
+        }
+        scheduler::status_changed(window.app_handle());
+    }
+    let settings = settings.get();
     Ok(Some(Reminder {
         event,
-        pet: settings.get().pet,
+        pet: settings.pet,
+        outfit: settings
+            .outfits
+            .get(&settings.pet)
+            .cloned()
+            .unwrap_or_default(),
     }))
 }
 
@@ -527,6 +546,20 @@ mod tests {
         assert_eq!(track.spot(track.somewhere_on(1, 0.0)).x, 0.0);
         let spot = track.spot(track.somewhere_on(1, 1.0));
         assert_eq!(spot.x, 3840.0 - 2.0 * WIDTH);
+    }
+
+    #[test]
+    fn only_the_first_showing_of_a_real_event_is_a_walk() {
+        let now = Utc::now();
+        let waiting = |counts| Waiting {
+            event: Event::new("event", None, now, None),
+            counts,
+            leaves_at: None,
+        };
+        let mut real = waiting(true);
+        assert!(real.show(now));
+        assert!(!real.show(now));
+        assert!(!waiting(false).show(now));
     }
 
     #[test]

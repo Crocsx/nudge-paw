@@ -10,20 +10,7 @@
     "frontendDist": "../build"
   },
   "app": {
-    "windows": [
-      {
-        "width": 200,
-        "height": 200,
-        "transparent": true,
-        "decorations": false,
-        "alwaysOnTop": true,
-        "skipTaskbar": true,
-        "resizable": false,
-        "shadow": false,
-        "focus": false,
-        "focusable": false
-      }
-    ],
+    "windows": [],
     "security": {
       "csp": null
     }

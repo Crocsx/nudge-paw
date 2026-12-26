@@ -1,2 +1,6 @@
 [tools]
 pnpm = "latest"
+
+[tasks."build:linux"]
+description = "Build the application for linux"
+run = "WEBKIT_DISABLE_DMABUF_RENDERER=1 GDK_BACKEND=x11 pnpm tauri dev"

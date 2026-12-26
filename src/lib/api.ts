@@ -40,6 +40,12 @@ export interface Reminder {
   pet: PetId;
 }
 
+/** Sent to the overlay as `motion` while the pet is out. */
+export interface Motion {
+  facesLeft: boolean;
+  resting: boolean;
+}
+
 export const getSettings = () => invoke<Settings>("get_settings");
 export const savePreferences = (pet: PetId, leadMinutes: number) =>
   invoke<void>("save_preferences", { pet, leadMinutes });
@@ -61,8 +67,8 @@ export const setAutostart = (enabled: boolean) =>
 export const testReminder = () => invoke<void>("test_reminder");
 
 export const nextReminder = () => invoke<Reminder | null>("next_reminder");
-/** Resolves to false when the reminder was dismissed on the way. */
-export const walk = () => invoke<boolean>("walk");
+/** Resolves when the reminder is over. */
+export const walk = () => invoke<void>("walk");
 export const setPaused = (paused: boolean) =>
   invoke<void>("set_paused", { paused });
 export const dismiss = () => invoke<void>("dismiss");

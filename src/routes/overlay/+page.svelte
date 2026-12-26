@@ -10,11 +10,12 @@
   /** How long the pet waits for a mouse that rests on it. */
   const MAX_PAUSE_MS = 8000;
 
-  type Phase = "offstage" | "walking" | "arrived" | "dismissed";
+  type Phase = "offstage" | "out" | "leaving";
 
   let reminder = $state<api.Reminder | null>(null);
   let phase = $state<Phase>("offstage");
   let hovered = $state(false);
+  let motion = $state<api.Motion>({ facesLeft: false, resting: false });
   let now = $state(Date.now());
 
   const Pet = $derived(reminder && pets[reminder.pet].component);
@@ -34,12 +35,14 @@
     reminder = next;
     phase = "offstage";
     hovered = false;
+    motion = { facesLeft: false, resting: false };
     pointer = null;
     clearTimeout(resumeTimer);
     await wait(50);
-    phase = "walking";
+    phase = "out";
     await wait(TRANSITION_MS);
-    phase = (await api.walk()) ? "arrived" : "dismissed";
+    await api.walk();
+    phase = "leaving";
     await wait(TRANSITION_MS);
     reminder = null;
   }
@@ -84,12 +87,15 @@
   }
 
   onMount(() => {
-    const listening = listen("reminder-added", run);
+    const listening = Promise.all([
+      listen("reminder-added", run),
+      listen<api.Motion>("motion", ({ payload }) => (motion = payload)),
+    ]);
     void listening.then(run);
     const timer = setInterval(() => (now = Date.now()), 1000);
     return () => {
       clearInterval(timer);
-      void listening.then((stop) => stop());
+      void listening.then((stops) => stops.forEach((stop) => stop()));
     };
   });
 </script>
@@ -132,8 +138,17 @@
           class="absolute -bottom-2 left-1/2 size-4 -translate-x-1/2 rotate-45 border-r border-b border-stone-200 bg-white"
         ></span>
       </div>
-      <div class="w-32">
-        <Pet pose={hovered || phase === "dismissed" ? "idle" : "walk"} />
+      <div
+        class={[
+          "w-32 transition-transform duration-200",
+          { "-scale-x-100": motion.facesLeft },
+        ]}
+      >
+        <Pet
+          pose={hovered || motion.resting || phase === "leaving"
+            ? "idle"
+            : "walk"}
+        />
       </div>
     </div>
   {/if}
@@ -164,20 +179,17 @@
 
   .stage {
     transition:
-      transform 900ms linear,
+      transform 600ms cubic-bezier(0.3, 1.4, 0.6, 1),
       opacity 300ms;
   }
 
+  /* Below the edge of the screen, to pop up from there. */
   .offstage {
-    transform: translateX(-100%);
+    transform: translateY(100%);
     transition: none;
   }
 
-  .arrived {
-    transform: translateX(100%);
-  }
-
-  .dismissed {
+  .leaving {
     opacity: 0;
   }
 </style>

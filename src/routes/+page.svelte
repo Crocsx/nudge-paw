@@ -3,7 +3,7 @@
   import { onMount } from "svelte";
   import * as api from "$lib/api";
   import Calendars from "$lib/Calendars.svelte";
-  import { petList } from "$lib/pets";
+  import PetPicker from "$lib/PetPicker.svelte";
 
   const LEAD_MINUTES = [0, 1, 2, 5, 10, 15, 30];
   const MUTE_OPTIONS = [
@@ -99,30 +99,7 @@
   {#if settings && status}
     <Calendars {status} {attempt} />
 
-    <fieldset>
-      <legend class="mb-3 font-semibold">Your pet</legend>
-      <div class="grid grid-cols-3 gap-3">
-        {#each petList as pet (pet.id)}
-          <label
-            class="cursor-pointer rounded-xl border-2 border-stone-200 p-4 text-center has-checked:border-orange-600 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-orange-600 dark:border-stone-700 dark:has-checked:border-orange-500"
-          >
-            <input
-              class="sr-only"
-              type="radio"
-              name="pet"
-              value={pet.id}
-              checked={settings.pet === pet.id}
-              onchange={() => save({ pet: pet.id })}
-            />
-            <pet.component
-              pose={settings.pet === pet.id ? "walk" : "idle"}
-              outfit={settings.outfits[pet.id] ?? []}
-            />
-            <span class="mt-2 block font-medium">{pet.name}</span>
-          </label>
-        {/each}
-      </div>
-    </fieldset>
+    <PetPicker {settings} {attempt} onpick={(pet) => save({ pet })} />
 
     <section class="space-y-4">
       <h2 class="font-semibold">Reminders</h2>

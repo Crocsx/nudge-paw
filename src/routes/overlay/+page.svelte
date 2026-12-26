@@ -167,6 +167,7 @@
           pose={hovered || motion.resting || phase === "leaving"
             ? "idle"
             : "walk"}
+          outfit={reminder.outfit}
         />
       </div>
     </div>

@@ -4,7 +4,7 @@
   import Face from "./Face.svelte";
   import Rig from "./Rig.svelte";
 
-  let { pose }: PetProps = $props();
+  let { pose, outfit }: PetProps = $props();
 
   const id = $props.id();
   const BODY =
@@ -15,6 +15,7 @@
 
 <Rig
   {pose}
+  {outfit}
   legs={{
     near: "#9ed0a0",
     far: "#7bb083",
@@ -25,6 +26,11 @@
   }}
   headAt={{ x: 90, y: 60, scale: 1 }}
   tailAt={{ x: 40, y: 88 }}
+  anchors={{
+    head: "translate(2 -23)",
+    face: "translate(5.5 5.5)",
+    neck: "translate(-3 23.5)",
+  }}
 >
   {#snippet tail()}
     <path

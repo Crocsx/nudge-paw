@@ -1,9 +1,14 @@
 /** Typed access to the Rust side (`src-tauri/src`). */
 import { invoke } from "@tauri-apps/api/core";
 import type { PetId } from "./pets";
+import type { CosmeticId } from "./pets/cosmetics";
 
 export interface Settings {
   pet: PetId;
+  /** What each pet wears. */
+  outfits: Partial<Record<PetId, CosmeticId[]>>;
+  /** How many reminders were shown, which unlocks cosmetics. */
+  walks: number;
   leadMinutes: number;
   /** ISO date; may be in the past. */
   mutedUntil: string | null;
@@ -38,6 +43,7 @@ export interface Status {
 export interface Reminder {
   event: CalendarEvent;
   pet: PetId;
+  outfit: CosmeticId[];
 }
 
 /** Sent to the overlay as `motion` while the pet is out. */
@@ -49,6 +55,8 @@ export interface Motion {
 export const getSettings = () => invoke<Settings>("get_settings");
 export const savePreferences = (pet: PetId, leadMinutes: number) =>
   invoke<void>("save_preferences", { pet, leadMinutes });
+export const setOutfit = (pet: PetId, outfit: CosmeticId[]) =>
+  invoke<void>("set_outfit", { pet, outfit });
 /** Without a duration it lasts until tomorrow. */
 export const mute = (minutes: number | null) =>
   invoke<void>("mute", { minutes });

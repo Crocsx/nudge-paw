@@ -114,7 +114,10 @@
               checked={settings.pet === pet.id}
               onchange={() => save({ pet: pet.id })}
             />
-            <pet.component pose={settings.pet === pet.id ? "walk" : "idle"} />
+            <pet.component
+              pose={settings.pet === pet.id ? "walk" : "idle"}
+              outfit={settings.outfits[pet.id] ?? []}
+            />
             <span class="mt-2 block font-medium">{pet.name}</span>
           </label>
         {/each}

@@ -14,12 +14,15 @@ import Dino from "./Dino.svelte";
 import Dog from "./Dog.svelte";
 import Lizard from "./Lizard.svelte";
 import Panda from "./Panda.svelte";
+import type { CosmeticId } from "./cosmetics";
 
 export type PetId = "cat" | "dog" | "bunny" | "panda" | "dino" | "lizard";
 export type PetPose = "walk" | "idle";
 
 export interface PetProps {
   pose: PetPose;
+  /** What it wears. */
+  outfit: CosmeticId[];
 }
 
 export const pets: Record<

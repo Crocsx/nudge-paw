@@ -1,14 +1,18 @@
 <!--
-  What all drawn pets share: the legs and the way they move. A pet passes in its own body, tail and head.
+  What all drawn pets share: the legs, the way they move, and where cosmetics
+  go. A pet passes in its own body, tail and head.
 
   The head is drawn around its own centre, so (0, 0) is the middle of the face.
 -->
 <script lang="ts">
   import type { Snippet } from "svelte";
+  import { cosmetics, type CosmeticId, type Slot } from "./cosmetics";
   import type { PetPose } from ".";
 
   interface Props {
     pose: PetPose;
+    /** Ones this version does not know are left out. */
+    outfit: CosmeticId[];
     /** Trotting moves the legs in diagonal pairs, hopping lifts all of it. */
     gait?: "trot" | "hop";
     legs: {
@@ -24,6 +28,8 @@
     /** Where the head and the root of the tail are. */
     headAt: { x: number; y: number; scale: number };
     tailAt: { x: number; y: number };
+    /** SVG transforms, within the head, that put cosmetics in their place. */
+    anchors: Record<Slot, string>;
     tail: Snippet;
     body: Snippet;
     head: Snippet;
@@ -31,10 +37,12 @@
 
   let {
     pose,
+    outfit,
     gait = "trot",
     legs,
     headAt,
     tailAt,
+    anchors,
     tail,
     body,
     head,
@@ -42,6 +50,9 @@
 
   const w = $derived(legs.width);
   const l = $derived(legs.length);
+  const items = $derived(
+    outfit.filter((id) => id in cosmetics).map((id) => cosmetics[id]),
+  );
 
   /** From inside the body down to the foot. */
   const legShape = (w: number, l: number) =>
@@ -69,6 +80,12 @@
   </g>
 {/snippet}
 
+{#snippet worn(slot: Slot)}
+  {#each items.filter((item) => item.slot === slot) as { component: Cosmetic } (Cosmetic)}
+    <g transform={anchors[slot]}><Cosmetic /></g>
+  {/each}
+{/snippet}
+
 <svg viewBox="0 0 140 120" class={[pose, gait]} aria-hidden="true">
   <g class="figure">
     <g class="tail" style:transform-origin="{tailAt.x}px {tailAt.y}px">
@@ -83,7 +100,10 @@
     {@render joint(legs.front[0], true)}
     <g class="head">
       <g transform="translate({headAt.x} {headAt.y}) scale({headAt.scale})">
+        {@render worn("neck")}
         {@render head()}
+        {@render worn("face")}
+        {@render worn("head")}
       </g>
     </g>
   </g>

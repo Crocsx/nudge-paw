@@ -1,13 +1,17 @@
 # Nudge Paw
 
-A cat or dog walks across your screen shortly before every timed event in your
-calendar. Runs in the system tray on Linux and Windows. Built with
-[Tauri](https://tauri.app), SvelteKit and Tailwind CSS.
+A cat, dog, bunny, panda, dino or lizard wanders across your screens shortly
+before every timed event in your calendar. Runs in the system tray on Linux and
+Windows. Built with [Tauri](https://tauri.app), SvelteKit and Tailwind CSS.
 
 - The settings open on first launch, and later from the tray icon.
 - All-day, cancelled and declined events are ignored.
+- The pet stays until you dismiss it, join, or the event starts. Several events
+  at once take turns.
 - Point at the pet to make it wait. Its speech bubble has a button to join the
   meeting, when the event has a link, and one to dismiss it.
+- Dress your pet up. Every reminder counts as a walk, and walks unlock more
+  cosmetics.
 - Mute it for a while from the tray or the settings.
 
 ## Adding calendars
@@ -56,10 +60,18 @@ Checks: `pnpm lint`, `pnpm lint:css`, `pnpm lint:rust`, `pnpm check`,
 | `src/routes/+page.svelte`    | Settings                                      |
 | `src/routes/overlay/`        | The reminder: speech bubble and pet           |
 | `src/lib/pets/`              | The pets                                      |
+| `src/lib/pets/cosmetics/`    | What they can wear, and when it unlocks       |
 | `src-tauri/src/scheduler.rs` | Reads the calendars and decides when to nudge |
 | `src-tauri/src/google.rs`    | Google sign-in and events                     |
 | `src-tauri/src/feeds.rs`     | iCal links                                    |
 | `src-tauri/src/overlay.rs`   | Moves the reminder window                     |
+
+### Adding a cosmetic
+
+Draw it as a bit of SVG in `src/lib/pets/cosmetics/`, and list it in `index.ts`
+there with its slot (head, face or neck) and the number of walks that unlock it.
+It is drawn once and fits every pet. Point at a locked one in the settings to try
+it on. Test reminders do not count as walks.
 
 ### Changing a pet's looks
 
@@ -78,7 +90,8 @@ drawn. To use a GIF instead of CSS, put `cat-walk.gif` and `cat-idle.gif` in
 ```
 
 The animation should face right on a transparent background. MP4 has no
-transparency; use GIF, animated WebP or WebM instead.
+transparency; use GIF, animated WebP or WebM instead. Such a pet does not show
+cosmetics unless its component draws them on top.
 
 On Linux the app runs through XWayland, because Wayland does not let apps place
 their own windows.

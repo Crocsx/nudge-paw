@@ -8,10 +8,14 @@
  * - face right (the walking direction) on a transparent background.
  */
 import type { Component } from "svelte";
+import Bunny from "./Bunny.svelte";
 import Cat from "./Cat.svelte";
+import Dino from "./Dino.svelte";
 import Dog from "./Dog.svelte";
+import Lizard from "./Lizard.svelte";
+import Panda from "./Panda.svelte";
 
-export type PetId = "cat" | "dog";
+export type PetId = "cat" | "dog" | "bunny" | "panda" | "dino" | "lizard";
 export type PetPose = "walk" | "idle";
 
 export interface PetProps {
@@ -24,6 +28,10 @@ export const pets: Record<
 > = {
   cat: { name: "Cat", component: Cat },
   dog: { name: "Dog", component: Dog },
+  bunny: { name: "Bunny", component: Bunny },
+  panda: { name: "Panda", component: Panda },
+  dino: { name: "Dino", component: Dino },
+  lizard: { name: "Lizard", component: Lizard },
 };
 
 export const petList = (Object.keys(pets) as PetId[]).map((id) => ({

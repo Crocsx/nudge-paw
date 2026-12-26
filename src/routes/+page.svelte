@@ -101,7 +101,7 @@
 
     <fieldset>
       <legend class="mb-3 font-semibold">Your pet</legend>
-      <div class="grid grid-cols-2 gap-4">
+      <div class="grid grid-cols-3 gap-3">
         {#each petList as pet (pet.id)}
           <label
             class="cursor-pointer rounded-xl border-2 border-stone-200 p-4 text-center has-checked:border-orange-600 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-orange-600 dark:border-stone-700 dark:has-checked:border-orange-500"

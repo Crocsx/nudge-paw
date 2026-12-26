@@ -1,161 +1,70 @@
+<!-- A calico. -->
 <script lang="ts">
   import type { PetProps } from ".";
+  import Face from "./Face.svelte";
+  import Rig from "./Rig.svelte";
 
   let { pose }: PetProps = $props();
+
+  const id = $props.id();
+  const BODY =
+    "M32 80 C30 67 42 62 57 64 C68 66 76 64 84 62 C95 63 97 72 96 82 C96 93 87 96 64 95 C42 97 33 93 32 80 Z";
+  const TAIL =
+    "M41 86 C25 86 20 72 22 58 C24 47 15 42 13 34 C12 26 21 23 25 30 C29 38 33 46 32 57 C31 67 34 71 43 71";
+  const HEAD =
+    "M-33 8 C-34 -2 -32 -9 -29 -14 C-29 -21 -28 -28 -26 -33 C-25 -36 -22 -36 -19 -34 C-15 -31 -11 -27 -8 -23.5 C-3 -24.5 6 -24.5 11 -23 C14 -27 18 -31 22 -33.5 C25 -35.5 27 -35 28 -32 C30 -26 30 -20 30 -14 C33 -9 34 -2 33 8 C31 21 18 25.5 0 25.5 C-19 25.5 -31 21 -33 8 Z";
 </script>
 
-<svg viewBox="0 0 140 100" class={pose} aria-hidden="true">
-  <rect
-    class="leg other"
-    x="46"
-    y="66"
-    width="10"
-    height="32"
-    rx="5"
-    fill="#c96a2b"
-  />
-  <rect
-    class="leg"
-    x="88"
-    y="66"
-    width="10"
-    height="32"
-    rx="5"
-    fill="#c96a2b"
-  />
-  <g class="body">
+<Rig
+  {pose}
+  legs={{
+    near: "#fffaf2",
+    far: "#e9dccd",
+    width: 5.5,
+    length: 16,
+    hind: [41, 53],
+    front: [81, 92],
+  }}
+  headAt={{ x: 88, y: 57, scale: 0.94 }}
+  tailAt={{ x: 36, y: 78 }}
+>
+  {#snippet tail()}
+    <path d={TAIL} fill="#efa15c" />
     <path
-      class="tail"
-      d="M36 56 C14 54 24 28 10 20"
-      fill="none"
-      stroke="#f08a3c"
-      stroke-width="9"
-      stroke-linecap="round"
+      d="M16 40 C14 37 13 36 13 34 C12 26 21 23 25 30 L28 37 C24 41 20 42 16 40 Z"
+      fill="#6f5a52"
+      stroke="none"
     />
-    <rect x="28" y="42" width="74" height="34" rx="17" fill="#f08a3c" />
+    <path d={TAIL} fill="none" />
+  {/snippet}
+  {#snippet body()}
+    <clipPath id="{id}-body"><path d={BODY} /></clipPath>
+    <path d={BODY} fill="#fffaf2" />
+    <g clip-path="url(#{id}-body)" stroke="none">
+      <path d="M24 60 H52 C56 74 46 88 26 88 Z" fill="#efa15c" />
+      <path d="M58 60 H84 C82 76 66 80 58 70 Z" fill="#6f5a52" />
+    </g>
+    <path d={BODY} fill="none" />
+  {/snippet}
+  {#snippet head()}
+    <clipPath id="{id}-head"><path d={HEAD} /></clipPath>
+    <path d={HEAD} fill="#fffaf2" />
+    <g clip-path="url(#{id}-head)" stroke="none">
+      <path
+        d="M-40 -40 H-3 C0 -26 -2 -14 -11 -7 C-20 -1 -30 -2 -40 2 Z"
+        fill="#efa15c"
+      />
+      <path d="M9 -40 H40 V-4 C30 -3 15 -8 9 -24 Z" fill="#6f5a52" />
+      <path
+        d="M-23 -17 C-24 -23 -23 -28 -22 -30 C-18 -28 -15 -25 -13 -22 Z M25 -17 C26 -22 25 -27 24 -29 C20 -27 18 -24 16 -21 Z"
+        fill="#f6b9ae"
+      />
+    </g>
+    <path d={HEAD} fill="none" />
     <path
-      d="M48 42 v12 M60 42 v15 M72 42 v12"
-      stroke="#c96a2b"
-      stroke-width="5"
-      stroke-linecap="round"
+      d="M-29 9 L-39 7.5 M-28.5 14 L-38 16 M31 9 L40 7.5 M30 14 L39 16"
+      stroke-width="1.5"
     />
-    <path
-      d="M86 26 L88 4 L103 17 Z M126 26 L124 4 L109 17 Z"
-      fill="#f08a3c"
-      stroke="#f08a3c"
-      stroke-width="3"
-      stroke-linejoin="round"
-    />
-    <path d="M91 18 L92 10 L98 16 Z M121 18 L120 10 L114 16 Z" fill="#ffc9b0" />
-    <ellipse cx="106" cy="35" rx="25" ry="22" fill="#f08a3c" />
-    <ellipse cx="110" cy="44" rx="13" ry="9" fill="#fff1e2" />
-    <ellipse class="eye" cx="99" cy="32" rx="3.5" ry="4.5" fill="#2b2118" />
-    <ellipse class="eye" cx="119" cy="32" rx="3.5" ry="4.5" fill="#2b2118" />
-    <path d="M107 39 h6 l-3 4 Z" fill="#d9576b" />
-    <path
-      d="M110 43 q-3 5 -7 2 M110 43 q3 5 7 2"
-      fill="none"
-      stroke="#2b2118"
-      stroke-width="1.6"
-      stroke-linecap="round"
-    />
-    <path
-      d="M92 41 l-14 -2 M92 45 l-13 3 M127 41 l12 -2 M127 45 l11 3"
-      stroke="#8a5a3a"
-      stroke-width="1.2"
-      stroke-linecap="round"
-    />
-  </g>
-  <rect
-    class="leg"
-    x="36"
-    y="66"
-    width="10"
-    height="32"
-    rx="5"
-    fill="#f08a3c"
-  />
-  <rect
-    class="leg other"
-    x="80"
-    y="66"
-    width="10"
-    height="32"
-    rx="5"
-    fill="#f08a3c"
-  />
-</svg>
-
-<style>
-  svg {
-    display: block;
-    width: 100%;
-    overflow: visible;
-  }
-
-  .leg {
-    transform-box: fill-box;
-    transform-origin: top;
-  }
-
-  .tail {
-    transform-origin: 36px 56px;
-    animation: tail 1.1s ease-in-out infinite alternate;
-  }
-
-  .eye {
-    transform-box: fill-box;
-    transform-origin: center;
-    animation: blink 4s infinite;
-  }
-
-  .walk .leg {
-    animation: step 0.35s ease-in-out infinite alternate;
-  }
-
-  .walk .leg.other {
-    animation-direction: alternate-reverse;
-  }
-
-  .walk .body {
-    animation: bob 0.35s ease-in-out infinite alternate;
-  }
-
-  @keyframes step {
-    from {
-      transform: rotate(-22deg);
-    }
-
-    to {
-      transform: rotate(22deg);
-    }
-  }
-
-  @keyframes bob {
-    to {
-      transform: translateY(-2px);
-    }
-  }
-
-  @keyframes tail {
-    from {
-      transform: rotate(-10deg);
-    }
-
-    to {
-      transform: rotate(12deg);
-    }
-  }
-
-  @keyframes blink {
-    0%,
-    94%,
-    100% {
-      transform: scaleY(1);
-    }
-
-    97% {
-      transform: scaleY(0.1);
-    }
-  }
-</style>
+    <Face nose="#e58c88" blush="#f9c6b8" eyes="sleepy" />
+  {/snippet}
+</Rig>

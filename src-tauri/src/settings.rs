@@ -11,6 +11,10 @@ pub enum Pet {
     #[default]
     Cat,
     Dog,
+    Bunny,
+    Panda,
+    Dino,
+    Lizard,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

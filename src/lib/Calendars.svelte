@@ -63,7 +63,7 @@
   </li>
 {/snippet}
 
-<section class="space-y-4">
+<section class="card space-y-4">
   <h2 class="font-semibold">Calendars</h2>
 
   {#if google.connected || status.feeds.length}

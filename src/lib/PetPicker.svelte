@@ -64,7 +64,7 @@
   }
 </script>
 
-<section class="space-y-4">
+<section class="card space-y-4">
   <h2 class="font-semibold">Your pet</h2>
 
   <div
@@ -124,7 +124,7 @@
   </div>
 
   <fieldset
-    class="grid grid-cols-3 rounded-xl bg-stone-200 p-1 dark:bg-stone-800"
+    class="grid grid-cols-3 rounded-xl bg-stone-200 p-1 dark:bg-stone-900"
   >
     <legend class="sr-only">Kind of cosmetic</legend>
     {#each SLOTS as { id, name } (id)}

@@ -78,13 +78,14 @@
 </script>
 
 <main
-  class="min-h-screen space-y-8 bg-stone-50 p-8 text-stone-900 scheme-light-dark dark:bg-stone-900 dark:text-stone-100"
+  class="min-h-screen space-y-4 bg-stone-100 p-5 text-stone-900 scheme-light-dark select-none dark:bg-stone-900 dark:text-stone-100"
 >
-  <header>
-    <h1 class="text-2xl font-bold">Nudge Paw</h1>
-    <p class="text-stone-600 dark:text-stone-400">
-      A pet walks by before your next event.
-    </p>
+  <header class="flex items-center gap-3 px-1">
+    <img class="size-11" src="/favicon.png" alt="" />
+    <div>
+      <h1 class="text-xl leading-tight font-bold">Nudge Paw</h1>
+      <p class="hint">A pet comes by before your next event.</p>
+    </div>
   </header>
 
   {#if error}
@@ -101,12 +102,12 @@
 
     <PetPicker {settings} {attempt} onpick={(pet) => save({ pet })} />
 
-    <section class="space-y-4">
+    <section class="card space-y-4">
       <h2 class="font-semibold">Reminders</h2>
       <label class="flex items-center justify-between gap-4">
         <span class="shrink-0">Show the pet</span>
         <select
-          class="field max-w-44 appearance-none"
+          class="field select max-w-44"
           value={settings.leadMinutes}
           onchange={(e) => save({ leadMinutes: Number(e.currentTarget.value) })}
         >
@@ -121,20 +122,21 @@
         Start when I log in
         <input
           type="checkbox"
-          class="size-5 accent-orange-600"
+          role="switch"
+          class="switch"
           checked={autostart}
           onchange={(e) => toggleAutostart(e.currentTarget)}
         />
       </label>
       <button
-        class="button-secondary"
+        class="button-secondary w-full"
         onclick={() => attempt(api.testReminder)}
       >
         Show a test reminder
       </button>
     </section>
 
-    <section class="space-y-3">
+    <section class="card space-y-3">
       <h2 class="font-semibold">Mute</h2>
       {#if mutedUntil}
         <div class="flex items-center justify-between gap-4">
@@ -144,7 +146,7 @@
           </button>
         </div>
       {:else}
-        <div class="flex flex-wrap gap-2">
+        <div class="grid grid-cols-2 gap-2">
           {#each MUTE_OPTIONS as { label, minutes } (label)}
             <button
               class="button-secondary"

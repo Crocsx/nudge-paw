@@ -3,14 +3,17 @@ name: Release
 on:
   push:
     branches: [main]
+  # Only builds the installers, to try them out before merging.
+  pull_request:
 
 permissions:
   contents: read
 
-# Let a release finish before the next one starts.
+# Let a release finish before the next one starts. A pull request only needs its
+# latest build.
 concurrency:
-  group: release
-  cancel-in-progress: false
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   version:
@@ -100,6 +103,7 @@ jobs:
 
   # Runs only when both builds succeed, so a tag always has its installers.
   release:
+    if: github.event_name == 'push'
     needs: [version, build]
     runs-on: ubuntu-latest
     permissions:

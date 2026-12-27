@@ -2,10 +2,37 @@
   import { resolve } from "$app/paths";
   import Downloads from "$lib/components/Downloads.svelte";
   import Wardrobe from "$lib/components/Wardrobe.svelte";
-  import { SITE_URL } from "$lib/config";
+  import { RELEASES_URL, REPOSITORY_URL, SITE_URL } from "$lib/config";
 
   const description =
     "Nudge Paw sends a little pet across your screen a few minutes before each event in your calendar. Free for Windows and Linux.";
+
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: "Nudge Paw",
+    description,
+    url: `${SITE_URL}/`,
+    image: `${SITE_URL}/og.png`,
+    applicationCategory: "UtilitiesApplication",
+    operatingSystem: "Windows, Linux",
+    downloadUrl: RELEASES_URL,
+    sameAs: REPOSITORY_URL,
+    isAccessibleForFree: true,
+    offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+    author: {
+      "@type": "Person",
+      "@id": "https://federicogiacomini.com/#person",
+      name: "Federico Giacomini",
+      url: "https://federicogiacomini.com/",
+    },
+    publisher: {
+      "@type": "Organization",
+      "@id": "https://ythlium.com/#organization",
+      name: "Ythlium",
+      url: "https://ythlium.com/",
+    },
+  };
 
   const moments = [
     {
@@ -27,15 +54,22 @@
       color: "bg-tangerine",
     },
   ];
+
+  // Svelte does not fill in values inside a script tag, so it is inserted as HTML.
+  const jsonLd = `<script type="application/ld+json">${JSON.stringify(structuredData).replaceAll("<", "\\u003c")}</${"script"}>`;
 </script>
 
 <svelte:head>
   <title>Nudge Paw: a pet that walks you to your next meeting</title>
   <meta name="description" content={description} />
+  <link rel="canonical" href="{SITE_URL}/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="{SITE_URL}/" />
   <meta property="og:title" content="Nudge Paw" />
   <meta property="og:description" content={description} />
   <meta property="og:image" content="{SITE_URL}/og.png" />
   <meta name="twitter:card" content="summary_large_image" />
+  {@html jsonLd}
 </svelte:head>
 
 <main class="mx-auto max-w-6xl px-5 sm:px-8">

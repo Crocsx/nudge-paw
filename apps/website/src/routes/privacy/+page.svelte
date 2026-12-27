@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ISSUES_URL } from "$lib/config";
+  import { ISSUES_URL, SITE_URL } from "$lib/config";
 </script>
 
 <svelte:head>
@@ -8,6 +8,7 @@
     name="description"
     content="What Nudge Paw reads, where it is kept, and how to remove it."
   />
+  <link rel="canonical" href="{SITE_URL}/privacy/" />
 </svelte:head>
 
 <main class="policy mx-auto max-w-3xl px-5 pt-16 sm:px-8">

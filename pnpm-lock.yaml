@@ -4,35 +4,43 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+catalogs:
+  default:
+    '@sveltejs/adapter-static':
+      specifier: ^3.0.10
+      version: 3.0.11
+    '@sveltejs/kit':
+      specifier: ^2.65.1
+      version: 2.70.4
+    '@sveltejs/vite-plugin-svelte':
+      specifier: ^7.1.2
+      version: 7.4.0
+    '@tailwindcss/vite':
+      specifier: ^4.3.5
+      version: 4.3.5
+    svelte:
+      specifier: ^5.56.3
+      version: 5.63.0
+    svelte-check:
+      specifier: ^4.6.0
+      version: 4.8.2
+    tailwindcss:
+      specifier: ^4.3.5
+      version: 4.3.5
+    typescript:
+      specifier: ~6.0.3
+      version: 6.0.3
+    vite:
+      specifier: ^8.0.16
+      version: 8.4.6
+
 importers:
 
   .:
-    dependencies:
-      '@tauri-apps/api':
-        specifier: ^2
-        version: 2.13.0
-      '@tauri-apps/plugin-opener':
-        specifier: ^2
-        version: 2.7.3
     devDependencies:
       '@eslint/js':
         specifier: ^10.0.1
         version: 10.0.1(eslint@10.17.0(jiti@2.7.0))
-      '@sveltejs/adapter-static':
-        specifier: ^3.0.10
-        version: 3.0.11(@sveltejs/kit@2.70.4(@sveltejs/vite-plugin-svelte@7.4.0(svelte@5.63.0(@typescript-eslint/types@8.77.0))(vite@8.4.6(jiti@2.7.0)))(svelte@5.63.0(@typescript-eslint/types@8.77.0))(typescript@6.0.3)(vite@8.4.6(jiti@2.7.0)))
-      '@sveltejs/kit':
-        specifier: ^2.65.1
-        version: 2.70.4(@sveltejs/vite-plugin-svelte@7.4.0(svelte@5.63.0(@typescript-eslint/types@8.77.0))(vite@8.4.6(jiti@2.7.0)))(svelte@5.63.0(@typescript-eslint/types@8.77.0))(typescript@6.0.3)(vite@8.4.6(jiti@2.7.0))
-      '@sveltejs/vite-plugin-svelte':
-        specifier: ^7.1.2
-        version: 7.4.0(svelte@5.63.0(@typescript-eslint/types@8.77.0))(vite@8.4.6(jiti@2.7.0))
-      '@tailwindcss/vite':
-        specifier: ^4.3.5
-        version: 4.3.5(vite@8.4.6(jiti@2.7.0))
-      '@tauri-apps/cli':
-        specifier: ^2
-        version: 2.13.1
       eslint:
         specifier: ^10.17.0
         version: 10.17.0(jiti@2.7.0)
@@ -70,23 +78,112 @@ importers:
         specifier: ^41.1.0
         version: 41.1.0(stylelint@18.3.0)
       svelte:
-        specifier: ^5.56.3
+        specifier: 'catalog:'
         version: 5.63.0(@typescript-eslint/types@8.77.0)
-      svelte-check:
-        specifier: ^4.6.0
-        version: 4.8.2(picomatch@4.0.7)(svelte@5.63.0(@typescript-eslint/types@8.77.0))(typescript@6.0.3)
       tailwindcss:
-        specifier: ^4.3.5
+        specifier: 'catalog:'
         version: 4.3.5
       typescript:
-        specifier: ~6.0.3
+        specifier: 'catalog:'
         version: 6.0.3
       typescript-eslint:
         specifier: ^8.77.0
         version: 8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)
+
+  apps/desktop:
+    dependencies:
+      '@nudge-paw/pets':
+        specifier: workspace:*
+        version: link:../../packages/pets
+      '@tauri-apps/api':
+        specifier: ^2
+        version: 2.13.0
+      '@tauri-apps/plugin-opener':
+        specifier: ^2
+        version: 2.7.3
+    devDependencies:
+      '@sveltejs/adapter-static':
+        specifier: 'catalog:'
+        version: 3.0.11(@sveltejs/kit@2.70.4(@sveltejs/vite-plugin-svelte@7.4.0(svelte@5.63.0(@typescript-eslint/types@8.77.0))(vite@8.4.6(jiti@2.7.0)))(svelte@5.63.0(@typescript-eslint/types@8.77.0))(typescript@6.0.3)(vite@8.4.6(jiti@2.7.0)))
+      '@sveltejs/kit':
+        specifier: 'catalog:'
+        version: 2.70.4(@sveltejs/vite-plugin-svelte@7.4.0(svelte@5.63.0(@typescript-eslint/types@8.77.0))(vite@8.4.6(jiti@2.7.0)))(svelte@5.63.0(@typescript-eslint/types@8.77.0))(typescript@6.0.3)(vite@8.4.6(jiti@2.7.0))
+      '@sveltejs/vite-plugin-svelte':
+        specifier: 'catalog:'
+        version: 7.4.0(svelte@5.63.0(@typescript-eslint/types@8.77.0))(vite@8.4.6(jiti@2.7.0))
+      '@tailwindcss/vite':
+        specifier: 'catalog:'
+        version: 4.3.5(vite@8.4.6(jiti@2.7.0))
+      '@tauri-apps/cli':
+        specifier: ^2
+        version: 2.13.1
+      svelte:
+        specifier: 'catalog:'
+        version: 5.63.0(@typescript-eslint/types@8.77.0)
+      svelte-check:
+        specifier: 'catalog:'
+        version: 4.8.2(picomatch@4.0.7)(svelte@5.63.0(@typescript-eslint/types@8.77.0))(typescript@6.0.3)
+      tailwindcss:
+        specifier: 'catalog:'
+        version: 4.3.5
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
       vite:
-        specifier: ^8.0.16
+        specifier: 'catalog:'
         version: 8.4.6(jiti@2.7.0)
+
+  apps/website:
+    dependencies:
+      '@fontsource/darumadrop-one':
+        specifier: ^6.0.0
+        version: 6.0.0
+      '@fontsource/zen-maru-gothic':
+        specifier: ^6.0.0
+        version: 6.0.0
+      '@nudge-paw/pets':
+        specifier: workspace:*
+        version: link:../../packages/pets
+    devDependencies:
+      '@sveltejs/adapter-static':
+        specifier: 'catalog:'
+        version: 3.0.11(@sveltejs/kit@2.70.4(@sveltejs/vite-plugin-svelte@7.4.0(svelte@5.63.0(@typescript-eslint/types@8.77.0))(vite@8.4.6(jiti@2.7.0)))(svelte@5.63.0(@typescript-eslint/types@8.77.0))(typescript@6.0.3)(vite@8.4.6(jiti@2.7.0)))
+      '@sveltejs/kit':
+        specifier: 'catalog:'
+        version: 2.70.4(@sveltejs/vite-plugin-svelte@7.4.0(svelte@5.63.0(@typescript-eslint/types@8.77.0))(vite@8.4.6(jiti@2.7.0)))(svelte@5.63.0(@typescript-eslint/types@8.77.0))(typescript@6.0.3)(vite@8.4.6(jiti@2.7.0))
+      '@sveltejs/vite-plugin-svelte':
+        specifier: 'catalog:'
+        version: 7.4.0(svelte@5.63.0(@typescript-eslint/types@8.77.0))(vite@8.4.6(jiti@2.7.0))
+      '@tailwindcss/vite':
+        specifier: 'catalog:'
+        version: 4.3.5(vite@8.4.6(jiti@2.7.0))
+      svelte:
+        specifier: 'catalog:'
+        version: 5.63.0(@typescript-eslint/types@8.77.0)
+      svelte-check:
+        specifier: 'catalog:'
+        version: 4.8.2(picomatch@4.0.7)(svelte@5.63.0(@typescript-eslint/types@8.77.0))(typescript@6.0.3)
+      tailwindcss:
+        specifier: 'catalog:'
+        version: 4.3.5
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vite:
+        specifier: 'catalog:'
+        version: 8.4.6(jiti@2.7.0)
+
+  packages/pets:
+    devDependencies:
+      svelte:
+        specifier: 'catalog:'
+        version: 5.63.0(@typescript-eslint/types@8.77.0)
+      svelte-check:
+        specifier: 'catalog:'
+        version: 4.8.2(picomatch@4.0.7)(svelte@5.63.0(@typescript-eslint/types@8.77.0))(typescript@6.0.3)
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
 
 packages:
 
@@ -178,6 +275,12 @@ packages:
   '@eslint/plugin-kit@0.7.3':
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
+
+  '@fontsource/darumadrop-one@6.0.0':
+    resolution: {integrity: sha512-2OWEFW3/tPp6KQ5l7PzKaJTGbv4ZRg2eYc3y2M7GajTQ+grWaGO/Z84l2D+iHxibxh19Pd4TCBHnoaQvCeWQnw==}
+
+  '@fontsource/zen-maru-gothic@6.0.0':
+    resolution: {integrity: sha512-oV2PbLQklG6LS2iD/GpECOHDw/1WWnFC/+g8EijzqwlmvTgjjbtr1X5Vx7gv6Ts21sS2i68O5T/MpRL9HkRZig==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -1500,6 +1603,10 @@ snapshots:
     dependencies:
       '@eslint/core': 1.2.1
       levn: 0.4.1
+
+  '@fontsource/darumadrop-one@6.0.0': {}
+
+  '@fontsource/zen-maru-gothic@6.0.0': {}
 
   '@humanfs/core@0.19.2':
     dependencies:

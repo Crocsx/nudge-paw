@@ -1,5 +1,18 @@
 {
   "plugins": ["prettier-plugin-svelte", "prettier-plugin-tailwindcss"],
-  "tailwindStylesheet": "./src/routes/layout.css",
-  "overrides": [{ "files": "*.svelte", "options": { "parser": "svelte" } }]
+  "overrides": [
+    { "files": "*.svelte", "options": { "parser": "svelte" } },
+    {
+      "files": "apps/desktop/src/**",
+      "options": {
+        "tailwindStylesheet": "./apps/desktop/src/routes/layout.css"
+      }
+    },
+    {
+      "files": "apps/website/src/**",
+      "options": {
+        "tailwindStylesheet": "./apps/website/src/routes/layout.css"
+      }
+    }
+  ]
 }

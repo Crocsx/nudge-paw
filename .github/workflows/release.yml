@@ -3,8 +3,14 @@ name: Release
 on:
   push:
     branches: [main]
+    paths: &paths
+      - apps/desktop/**
+      - packages/**
+      - pnpm-workspace.yaml
+      - .github/workflows/release.yml
   # Only builds the installers, to try them out before merging.
   pull_request:
+    paths: *paths
 
 permissions:
   contents: read
@@ -26,7 +32,7 @@ jobs:
       # Major and minor come from tauri.conf.json, the patch is the run number.
       - id: version
         run: |
-          base=$(jq -er '.version | split(".")[:2] | join(".")' src-tauri/tauri.conf.json)
+          base=$(jq -er '.version | split(".")[:2] | join(".")' apps/desktop/src-tauri/tauri.conf.json)
           echo "version=$base.$GITHUB_RUN_NUMBER" >> "$GITHUB_OUTPUT"
 
   build:
@@ -71,7 +77,7 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: src-tauri
+          workspaces: apps/desktop/src-tauri
 
       - run: pnpm install --frozen-lockfile
 
@@ -81,14 +87,14 @@ jobs:
         run: |
           node -e '
             const fs = require("fs");
-            const path = "src-tauri/tauri.conf.json";
+            const path = "apps/desktop/src-tauri/tauri.conf.json";
             const config = JSON.parse(fs.readFileSync(path, "utf8"));
             config.version = process.env.VERSION;
             fs.writeFileSync(path, JSON.stringify(config, null, 2));
           '
 
       # Without these the app asks for the user's own Google client.
-      - run: pnpm tauri build --bundles ${{ matrix.bundles }}
+      - run: pnpm --filter @nudge-paw/desktop tauri build --bundles ${{ matrix.bundles }}
         env:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
@@ -99,11 +105,11 @@ jobs:
           if-no-files-found: error
           retention-days: 7
           path: |
-            src-tauri/target/release/bundle/deb/*.deb
-            src-tauri/target/release/bundle/rpm/*.rpm
-            src-tauri/target/release/bundle/appimage/*.AppImage
-            src-tauri/target/release/bundle/nsis/*.exe
-            src-tauri/target/release/bundle/msi/*.msi
+            apps/desktop/src-tauri/target/release/bundle/deb/*.deb
+            apps/desktop/src-tauri/target/release/bundle/rpm/*.rpm
+            apps/desktop/src-tauri/target/release/bundle/appimage/*.AppImage
+            apps/desktop/src-tauri/target/release/bundle/nsis/*.exe
+            apps/desktop/src-tauri/target/release/bundle/msi/*.msi
 
   # Runs only when both builds succeed, so a tag always has its installers.
   release:
@@ -128,17 +134,33 @@ jobs:
           {
             echo "## Changes"
             echo
-            git log --no-merges --pretty='- %s (%h)' "${previous:+$previous..}HEAD"
+            git log --no-merges --pretty='- %s (%h)' "${previous:+$previous..}HEAD" \
+              -- apps/desktop packages
           } > "$RUNNER_TEMP/notes.md"
           cat "$RUNNER_TEMP/notes.md"
+
+      # Without the version, so that the website can always link to the latest.
+      - name: Name the installers
+        run: |
+          mkdir "$RUNNER_TEMP/release"
+          while read -r pattern name; do
+            find "$RUNNER_TEMP/installers" -type f -name "$pattern" \
+              -exec mv -n {} "$RUNNER_TEMP/release/$name" \;
+            test -f "$RUNNER_TEMP/release/$name"
+          done <<'EOF'
+          *.exe nudge-paw-windows-setup.exe
+          *.msi nudge-paw-windows.msi
+          *.AppImage nudge-paw-linux.AppImage
+          *.deb nudge-paw-linux.deb
+          *.rpm nudge-paw-linux.rpm
+          EOF
 
       - name: Create the tag and release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: v${{ needs.version.outputs.version }}
         run: |
-          mapfile -t files < <(find "$RUNNER_TEMP/installers" -type f)
-          gh release create "$TAG" "${files[@]}" \
+          gh release create "$TAG" "$RUNNER_TEMP"/release/* \
             --target "$GITHUB_SHA" \
             --title "Nudge Paw $TAG" \
             --notes-file "$RUNNER_TEMP/notes.md"

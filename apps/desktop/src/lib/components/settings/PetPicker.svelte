@@ -1,9 +1,13 @@
 <!-- Pick a pet and dress it up, with a stage to see the result. -->
 <script lang="ts">
   import * as api from "$lib/api";
-  import { petList, pets, type PetId } from "$lib/pets";
-  import { cosmetics, type CosmeticId, type Slot } from "$lib/pets/cosmetics";
-  import { rarity, toggle, wardrobe } from "$lib/pets/cosmetics/wardrobe";
+  import { petList, pets, type PetId } from "@nudge-paw/pets";
+  import {
+    cosmetics,
+    type CosmeticId,
+    type Slot,
+  } from "@nudge-paw/pets/cosmetics";
+  import { rarity, toggle, wardrobe } from "@nudge-paw/pets/wardrobe";
   import type { Attempt } from "$lib/types";
   import CosmeticTile from "./CosmeticTile.svelte";
 

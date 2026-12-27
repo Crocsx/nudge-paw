@@ -1,6 +1,7 @@
 <script lang="ts">
-  import type { Cosmetic } from "$lib/pets/cosmetics";
-  import { rarity, type Rarity } from "$lib/pets/cosmetics/wardrobe";
+  import CosmeticIcon from "@nudge-paw/pets/CosmeticIcon.svelte";
+  import type { Cosmetic } from "@nudge-paw/pets/cosmetics";
+  import { rarity, type Rarity } from "@nudge-paw/pets/wardrobe";
 
   interface Props {
     cosmetic: Cosmetic;
@@ -20,9 +21,6 @@
     epic: "bg-violet-200",
     legendary: "bg-amber-200",
   };
-
-  const Drawing = $derived(cosmetic.component);
-  const [x, y] = $derived(cosmetic.center);
 </script>
 
 <button
@@ -41,17 +39,9 @@
       TILES[rarity(cosmetic.walks)],
     ]}
   >
-    <svg
-      class={["w-full overflow-visible", { "opacity-45": locked }]}
-      viewBox="{x - 32} {y - 26} 64 52"
-      stroke="#54413a"
-      stroke-width="2.6"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      aria-hidden="true"
-    >
-      <Drawing />
-    </svg>
+    <span class={["block", { "opacity-45": locked }]}>
+      <CosmeticIcon {cosmetic} />
+    </span>
     {#if locked}
       <span
         class="absolute right-1 bottom-1 rounded-full bg-stone-800 px-1.5 py-0.5 text-[0.65rem] leading-none font-semibold text-white"

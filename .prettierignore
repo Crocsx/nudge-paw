@@ -4,5 +4,5 @@ build/
 package/
 pnpm-lock.yaml
 static/
-src-tauri/target/
-src-tauri/gen/
+target/
+apps/desktop/src-tauri/gen/

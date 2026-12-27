@@ -4,10 +4,9 @@ import svelte from "eslint-plugin-svelte";
 import { defineConfig, globalIgnores } from "eslint/config";
 import globals from "globals";
 import ts from "typescript-eslint";
-import svelteConfig from "./svelte.config.js";
 
 export default defineConfig(
-  globalIgnores([".svelte-kit/", "build/", "package/", "src-tauri/"]),
+  globalIgnores(["**/.svelte-kit/", "**/build/", "**/src-tauri/"]),
   js.configs.recommended,
   ts.configs.recommended,
   svelte.configs.recommended,
@@ -29,7 +28,6 @@ export default defineConfig(
         projectService: true,
         extraFileExtensions: [".svelte"],
         parser: ts.parser,
-        svelteConfig,
       },
     },
   },

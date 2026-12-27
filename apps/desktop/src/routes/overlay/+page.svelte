@@ -4,7 +4,7 @@
   import * as api from "$lib/api";
   import SpeechBubble from "$lib/components/overlay/SpeechBubble.svelte";
   import { MAX_PAUSE_MS, RESUME_MS, TRANSITION_MS } from "$lib/config";
-  import { pets } from "$lib/pets";
+  import { pets } from "@nudge-paw/pets";
   import { wait } from "$lib/utils";
 
   type Phase = "offstage" | "out" | "leaving";

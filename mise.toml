@@ -1,6 +1,60 @@
 [tools]
 pnpm = "latest"
 
-[tasks."build:linux"]
-description = "Build the application for linux"
-run = "WEBKIT_DISABLE_DMABUF_RENDERER=1 GDK_BACKEND=x11 pnpm tauri dev"
+[tasks."install"]
+description = "Install the dependencies of every app and package."
+run = "pnpm install"
+
+# ––––––––––––– DESKTOP APP ––––––––––––– #
+
+[tasks."dev"]
+description = "Run the desktop app."
+run = "pnpm dev"
+
+[tasks."build"]
+description = "Build the installers for the current system."
+run = "pnpm build"
+
+# ––––––––––––– WEBSITE ––––––––––––– #
+
+[tasks."dev:website"]
+description = "Run the website dev server on port 1430."
+run = "pnpm dev:website"
+
+[tasks."build:website"]
+description = "Build the website into apps/website/build."
+run = "pnpm build:website"
+
+# ––––––––––––– EVERYTHING ––––––––––––– #
+
+[tasks."check"]
+description = "Run every check and test, side by side."
+depends = ["lint", "lint:css", "lint:rust", "typecheck", "format:check", "test"]
+
+[tasks."lint"]
+description = "Lint the TypeScript and Svelte code."
+run = "pnpm lint"
+
+[tasks."lint:css"]
+description = "Lint the styles."
+run = "pnpm lint:css"
+
+[tasks."lint:rust"]
+description = "Lint the Rust code."
+run = "pnpm lint:rust"
+
+[tasks."typecheck"]
+description = "Check the types of every app and package."
+run = "pnpm check"
+
+[tasks."test"]
+description = "Run the Rust tests."
+run = "pnpm test"
+
+[tasks."format"]
+description = "Format all code, Rust included."
+run = ["pnpm format", "pnpm format:rust"]
+
+[tasks."format:check"]
+description = "Check the formatting without changing files."
+run = "pnpm format:check"

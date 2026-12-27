@@ -1,7 +1,7 @@
 /** Typed access to the Rust side (`src-tauri/src`). */
 import { invoke } from "@tauri-apps/api/core";
-import type { PetId } from "./pets";
-import type { CosmeticId } from "./pets/cosmetics";
+import type { PetId } from "@nudge-paw/pets";
+import type { CosmeticId } from "@nudge-paw/pets/cosmetics";
 
 export interface Settings {
   pet: PetId;

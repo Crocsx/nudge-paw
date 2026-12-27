@@ -1,0 +1,53 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Darumadrop One", system-ui, sans-serif;
+  --font-sans: "Zen Maru Gothic", system-ui, sans-serif;
+  --color-ink: #3a2a25;
+  --color-sky: #cfe8f5;
+  --color-tangerine: #f59549;
+  --color-leaf: #96d3a2;
+  --color-butter: #ffdd80;
+}
+
+@layer base {
+  :root {
+    --taskbar: 3.25rem;
+
+    scroll-behavior: smooth;
+    scroll-padding-top: 1.5rem;
+  }
+
+  body {
+    @apply bg-sky font-sans text-lg font-medium text-ink;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-tangerine);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :root {
+      scroll-behavior: auto;
+    }
+
+    svg * {
+      animation: none !important;
+    }
+  }
+}
+
+@layer components {
+  .button {
+    @apply inline-block rounded-2xl bg-ink px-6 py-3 font-bold text-white hover:bg-black;
+  }
+
+  .link {
+    @apply underline decoration-2 underline-offset-4 hover:decoration-4;
+  }
+
+  .heading {
+    @apply font-display text-5xl leading-none sm:text-6xl;
+  }
+}

@@ -1,38 +1,46 @@
 //! What the settings page and the tray can ask for.
 
+use std::collections::HashMap;
+
 use chrono::{DateTime, Days, Local, NaiveTime, Utc};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_autostart::ManagerExt;
 use tauri_plugin_opener::OpenerExt;
-use tokio::sync::Notify;
 
 use crate::{
     calendar::Event,
     feeds,
-    google::{Client, Google},
+    google::Google,
+    microsoft::Microsoft,
+    oauth::{Connection, Provider},
     overlay,
-    scheduler::{self, GOOGLE, Scheduler, Source},
+    scheduler::{self, Scheduler, Source},
     secrets,
     settings::{FeedInfo, Pet, Settings, SettingsStore},
     utils::random_token,
 };
 
-/// Lets the settings page give up on a sign-in the user abandoned.
-#[derive(Default)]
-pub struct CancelSignIn(Notify);
+/// Where the user can sign in.
+#[derive(Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Service {
+    Google,
+    Microsoft,
+}
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Status {
-    google: GoogleStatus,
+    google: AccountStatus,
+    microsoft: AccountStatus,
     feeds: Vec<FeedStatus>,
     next_event: Option<Event>,
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct GoogleStatus {
+struct AccountStatus {
     /// Whether signing in works without entering a client.
     has_client: bool,
     connected: bool,
@@ -110,20 +118,15 @@ pub fn unmute(app: AppHandle) -> Result<(), String> {
 
 #[tauri::command]
 pub async fn get_status(
-    google: State<'_, Google>,
+    google: State<'_, Connection<Google>>,
+    microsoft: State<'_, Connection<Microsoft>>,
     scheduler: State<'_, Scheduler>,
     settings: State<'_, SettingsStore>,
 ) -> Result<Status, String> {
-    let account = google.account().await;
-    let source = scheduler.source(GOOGLE);
     let now = Utc::now();
     Ok(Status {
-        google: GoogleStatus {
-            connected: account.as_ref().is_some_and(|a| a.refresh_token.is_some()),
-            has_client: account.is_some() || Client::built_in().is_some(),
-            account: source.account,
-            error: source.error,
-        },
+        google: account_status(&google, &scheduler).await,
+        microsoft: account_status(&microsoft, &scheduler).await,
         feeds: settings
             .get()
             .feeds
@@ -137,24 +140,50 @@ pub async fn get_status(
     })
 }
 
+async fn account_status<P: Provider>(
+    connection: &Connection<P>,
+    scheduler: &Scheduler,
+) -> AccountStatus {
+    let account = connection.account().await;
+    let source = scheduler.source(P::KEY);
+    AccountStatus {
+        connected: account.as_ref().is_some_and(|a| a.refresh_token.is_some()),
+        has_client: account.is_some() || P::built_in().is_some(),
+        account: source.account,
+        error: source.error,
+    }
+}
+
 /// Signs in with the given client, or else the one built in, or else the
 /// remembered one. Resolves once signed in (true) or cancelled (false).
 #[tauri::command]
-pub async fn connect_google(
-    client: Option<Client>,
+pub async fn connect(
+    service: Service,
+    client: Option<HashMap<String, String>>,
     app: AppHandle,
-    google: State<'_, Google>,
-    scheduler: State<'_, Scheduler>,
-    cancel: State<'_, CancelSignIn>,
 ) -> Result<bool, String> {
+    match service {
+        Service::Google => connect_to::<Google>(client, &app).await,
+        Service::Microsoft => connect_to::<Microsoft>(client, &app).await,
+    }
+}
+
+async fn connect_to<P: Provider>(
+    client: Option<HashMap<String, String>>,
+    app: &AppHandle,
+) -> Result<bool, String> {
+    let connection = app.state::<Connection<P>>();
     let client = match client {
-        Some(client) => Client {
-            id: client.id.trim().into(),
-            secret: client.secret.trim().into(),
-        },
-        None => match Client::built_in() {
+        Some(fields) => parse_client::<P>(&fields)?,
+        None => match P::built_in() {
             Some(client) => client,
-            None => google.account().await.ok_or("Enter a client ID.")?.client,
+            None => {
+                connection
+                    .account()
+                    .await
+                    .ok_or("Enter a client ID.")?
+                    .client
+            }
         },
     };
     let open = |url| {
@@ -162,35 +191,52 @@ pub async fn connect_google(
             .open_url(url, None::<&str>)
             .map_err(|e| e.to_string())
     };
-    let account = tokio::select! {
-        result = google.sign_in(client, open) => result.map_err(|e| e.to_string())?,
-        () = cancel.0.notified() => return Ok(false),
+    tokio::select! {
+        result = connection.sign_in(client, open) => result.map_err(|e| e.to_string())?,
+        () = connection.cancel.notified() => return Ok(false),
     };
-    let saved = scheduler::save_account(&account).await;
-    scheduler.set(&app, GOOGLE, Source::default());
-    scheduler.sync_now();
+    let saved = connection.save().await;
+    app.state::<Scheduler>().set(app, P::KEY, Source::default());
+    connection.sync_now.notify_one();
     saved.map_err(|e| format!("Connected, but only until you quit. {e}"))?;
     Ok(true)
 }
 
-#[tauri::command]
-pub fn cancel_connect(cancel: State<'_, CancelSignIn>) {
-    // Only wakes a sign-in that is waiting right now.
-    cancel.0.notify_waiters();
+/// Pasted values often come with spaces around them.
+fn parse_client<P: Provider>(fields: &HashMap<String, String>) -> Result<P::Client, String> {
+    let fields = fields
+        .iter()
+        .map(|(name, value)| (name.clone(), value.trim().into()))
+        .collect();
+    serde_json::from_value(serde_json::Value::Object(fields)).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
-pub async fn disconnect_google(
-    app: AppHandle,
-    google: State<'_, Google>,
-    scheduler: State<'_, Scheduler>,
-) -> Result<(), String> {
-    google.sign_out().await;
-    scheduler.remove(&app, GOOGLE);
-    match google.account().await {
-        Some(account) => scheduler::save_account(&account).await,
-        None => Ok(()),
+pub fn cancel_connect(
+    service: Service,
+    google: State<'_, Connection<Google>>,
+    microsoft: State<'_, Connection<Microsoft>>,
+) {
+    // Only wakes a sign-in that is waiting right now.
+    match service {
+        Service::Google => google.cancel.notify_waiters(),
+        Service::Microsoft => microsoft.cancel.notify_waiters(),
     }
+}
+
+#[tauri::command]
+pub async fn disconnect(service: Service, app: AppHandle) -> Result<(), String> {
+    match service {
+        Service::Google => disconnect_from::<Google>(&app).await,
+        Service::Microsoft => disconnect_from::<Microsoft>(&app).await,
+    }
+}
+
+async fn disconnect_from<P: Provider>(app: &AppHandle) -> Result<(), String> {
+    let connection = app.state::<Connection<P>>();
+    connection.sign_out().await;
+    app.state::<Scheduler>().remove(app, P::KEY);
+    connection.save().await
 }
 
 /// Adds a calendar by its iCal link, after checking that the link works.
@@ -259,6 +305,14 @@ pub async fn test_reminder(app: AppHandle) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_client_is_trimmed() {
+        let fields = [("id", " client\n"), ("tenant", " ")];
+        let fields = fields.map(|(name, value)| (name.into(), value.into()));
+        let client = parse_client::<Microsoft>(&fields.into()).unwrap();
+        assert_eq!((client.id.as_str(), client.tenant.as_str()), ("client", ""));
+    }
 
     #[test]
     fn tomorrow_is_the_coming_midnight() {

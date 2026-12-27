@@ -8,26 +8,24 @@ use std::{
 
 use chrono::{DateTime, Utc};
 use tauri::{AppHandle, Emitter, Manager};
-use tokio::sync::Notify;
 
 use crate::{
     calendar::{Event, merge},
-    config::{SYNC_FEEDS_EVERY, SYNC_GOOGLE_EVERY},
+    config::{SYNC_ACCOUNTS_EVERY, SYNC_FEEDS_EVERY},
     feeds,
-    google::{self, Account, Google},
+    google::Google,
+    microsoft::Microsoft,
+    oauth::{self, Connection, Provider},
     overlay, secrets,
     settings::{FeedInfo, SettingsStore},
+    utils::log_error,
     windows,
 };
 
-/// The Google account's name in [`Scheduler`] and in the keyring.
-pub const GOOGLE: &str = "google";
-
 #[derive(Default)]
 pub struct Scheduler {
-    /// By feed id, or [`GOOGLE`].
+    /// By feed id, or [`Provider::KEY`].
     sources: Mutex<HashMap<String, Source>>,
-    sync_now: Notify,
 }
 
 #[derive(Clone, Default)]
@@ -51,10 +49,6 @@ impl Scheduler {
     pub fn events(&self) -> Vec<Event> {
         let sources = self.sources.lock().unwrap();
         merge(sources.values().flat_map(|source| source.events.clone()))
-    }
-
-    pub fn sync_now(&self) {
-        self.sync_now.notify_one();
     }
 
     pub fn set(&self, app: &AppHandle, id: &str, source: Source) {
@@ -84,75 +78,74 @@ pub fn feed_secret(id: &str) -> String {
     format!("feed-{id}")
 }
 
-pub async fn save_account(account: &Account) -> Result<(), String> {
-    let json = serde_json::to_string(account).map_err(|e| e.to_string())?;
-    secrets::save(GOOGLE, json).await
-}
-
 pub fn start(app: &AppHandle) {
-    tauri::async_runtime::spawn(sync_google_loop(app.clone()));
+    tauri::async_runtime::spawn(sync_account_loop::<Google>(app.clone()));
+    tauri::async_runtime::spawn(sync_account_loop::<Microsoft>(app.clone()));
     tauri::async_runtime::spawn(sync_feeds_loop(app.clone()));
     tauri::async_runtime::spawn(remind_loop(app.clone()));
 }
 
-async fn sync_google_loop(app: AppHandle) {
-    let google = app.state::<Google>();
+async fn sync_account_loop<P: Provider>(app: AppHandle) {
+    let connection = app.state::<Connection<P>>();
     let scheduler = app.state::<Scheduler>();
     let mut restored = false;
     loop {
         if !restored {
             // Retried until it works: at login the keyring may not be up yet.
-            match secrets::load(GOOGLE).await {
+            match secrets::load(P::KEY).await {
                 Ok(saved) => {
                     restored = true;
                     let account = saved.and_then(|json| serde_json::from_str(&json).ok());
                     if let Some(account) = account
-                        && google.account().await.is_none()
+                        && connection.account().await.is_none()
                     {
-                        google.resume(account).await;
+                        connection.resume(account).await;
                         status_changed(&app);
                     }
                 }
-                Err(e) => scheduler.set_error(&app, GOOGLE, e),
+                Err(e) => scheduler.set_error(&app, P::KEY, e),
             }
         }
-        if google.is_connected().await {
-            sync_google(&app, &google, &scheduler).await;
+        if connection.is_connected().await {
+            sync_account(&app, &connection, &scheduler).await;
+            // The service may have replaced or ended the sign-in.
+            log_error(connection.save().await);
         }
         tokio::select! {
-            () = tokio::time::sleep(SYNC_GOOGLE_EVERY) => {}
-            () = scheduler.sync_now.notified() => {}
+            () = tokio::time::sleep(SYNC_ACCOUNTS_EVERY) => {}
+            () = connection.sync_now.notified() => {}
         }
     }
 }
 
-async fn sync_google(app: &AppHandle, google: &Google, scheduler: &Scheduler) {
-    match google.agenda().await {
+async fn sync_account<P: Provider>(
+    app: &AppHandle,
+    connection: &Connection<P>,
+    scheduler: &Scheduler,
+) {
+    match P::agenda(connection).await {
         Ok(agenda) => {
             // Unless it was disconnected while the request was running.
-            if google.is_connected().await {
+            if connection.is_connected().await {
                 let source = Source {
                     account: Some(agenda.account),
                     events: agenda.events,
                     error: None,
                 };
-                scheduler.set(app, GOOGLE, source);
+                scheduler.set(app, P::KEY, source);
             }
         }
-        Err(google::Error::NotConnected) => {}
-        Err(e @ google::Error::SignedOut) => {
-            if let Some(account) = google.account().await {
-                let _ = save_account(&account).await;
-            }
+        Err(oauth::Error::NotConnected) => {}
+        Err(e @ oauth::Error::SignedOut(_)) => {
             let source = Source {
                 error: Some(e.to_string()),
                 ..Source::default()
             };
-            scheduler.set(app, GOOGLE, source);
+            scheduler.set(app, P::KEY, source);
             // Otherwise reminders would silently stop.
             let _ = windows::show_settings(app);
         }
-        Err(e) => scheduler.set_error(app, GOOGLE, e.to_string()),
+        Err(e) => scheduler.set_error(app, P::KEY, e.to_string()),
     }
 }
 

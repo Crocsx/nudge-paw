@@ -24,12 +24,22 @@ pub const GOOGLE_AUTH_URL: &str = "https://accounts.google.com/o/oauth2/v2/auth"
 pub const GOOGLE_TOKEN_URL: &str = "https://oauth2.googleapis.com/token";
 pub const GOOGLE_REVOKE_URL: &str = "https://oauth2.googleapis.com/revoke";
 pub const GOOGLE_CALENDAR_URL: &str = "https://www.googleapis.com/calendar/v3";
-pub const GOOGLE_TIMEOUT: Duration = Duration::from_secs(20);
-pub const SIGN_IN_TIMEOUT: Duration = Duration::from_secs(300);
+
+// Microsoft
+/// Set when building a release. Not a secret.
+pub const MICROSOFT_CLIENT_ID: Option<&str> = option_env!("MICROSOFT_CLIENT_ID");
+/// `offline_access` keeps the user signed in.
+pub const MICROSOFT_SCOPE: &str = "offline_access https://graph.microsoft.com/Calendars.Read";
+pub const MICROSOFT_LOGIN_URL: &str = "https://login.microsoftonline.com";
+/// Accepts company and personal accounts.
+pub const MICROSOFT_ANY_TENANT: &str = "common";
+pub const MICROSOFT_GRAPH_URL: &str = "https://graph.microsoft.com/v1.0";
 
 // Calendars
-pub const SYNC_GOOGLE_EVERY: Duration = Duration::from_secs(120);
-/// Less often than Google: a link returns the whole calendar each time.
+pub const SIGN_IN_TIMEOUT: Duration = Duration::from_secs(300);
+pub const ACCOUNT_TIMEOUT: Duration = Duration::from_secs(20);
+pub const SYNC_ACCOUNTS_EVERY: Duration = Duration::from_secs(120);
+/// Less often than accounts: a link returns the whole calendar each time.
 pub const SYNC_FEEDS_EVERY: Duration = Duration::from_secs(300);
 pub const FEED_TIMEOUT: Duration = Duration::from_secs(30);
 /// How far ahead calendars are read: today, plus the longest lead time.

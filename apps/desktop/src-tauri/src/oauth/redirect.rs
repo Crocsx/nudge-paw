@@ -1,4 +1,4 @@
-//! The small local web server that Google sends the browser back to.
+//! The small local web server that a calendar service sends the browser back to.
 
 use std::time::Duration;
 
@@ -11,14 +11,18 @@ use url::Url;
 use super::{Error, other};
 use crate::config::APP_NAME;
 
-/// Serves the loopback redirect until Google's answer arrives.
-pub async fn wait_for_code(listener: &TcpListener, state: &str) -> Result<String, Error> {
+/// Serves the loopback redirect until the service's answer arrives.
+pub async fn wait_for_code(
+    listener: &TcpListener,
+    state: &str,
+    service: &str,
+) -> Result<String, Error> {
     loop {
         let (mut stream, _) = listener.accept().await.map_err(other("Sign-in failed"))?;
         // Browsers also open idle connections and ask for a favicon.
         let read = tokio::time::timeout(Duration::from_secs(2), read_target(&mut stream)).await;
         let Ok(Some(target)) = read else { continue };
-        let answer = parse_redirect(&target, state);
+        let answer = parse_redirect(&target, state, service);
         let (status, text) = match &answer {
             Some(Ok(_)) => ("200 OK", "Connected! You can close this tab."),
             Some(Err(_)) => ("200 OK", "Not connected. You can close this tab."),
@@ -61,8 +65,8 @@ async fn read_target(stream: &mut TcpStream) -> Option<String> {
     (words.next()? == "GET").then(|| words.next().map(Into::into))?
 }
 
-/// `None` when the request is not Google's answer to *this* sign-in.
-fn parse_redirect(target: &str, state: &str) -> Option<Result<String, Error>> {
+/// `None` when the request is not the service's answer to *this* sign-in.
+fn parse_redirect(target: &str, state: &str, service: &str) -> Option<Result<String, Error>> {
     let url = Url::parse("http://127.0.0.1").ok()?.join(target).ok()?;
     let param = |name| {
         url.query_pairs()
@@ -74,8 +78,8 @@ fn parse_redirect(target: &str, state: &str) -> Option<Result<String, Error>> {
     }
     if let Some(error) = param("error") {
         let message = match error.as_str() {
-            "access_denied" => "Google access was declined.".into(),
-            _ => format!("Google sign-in failed: {error}"),
+            "access_denied" => format!("{service} access was declined."),
+            _ => format!("{service} sign-in failed: {error}"),
         };
         return Some(Err(Error::Other(message)));
     }
@@ -89,13 +93,13 @@ mod tests {
     #[test]
     fn redirect_must_carry_our_state() {
         assert_eq!(
-            parse_redirect("/?state=s&code=4%2Fabc", "s"),
+            parse_redirect("/?state=s&code=4%2Fabc", "s", "Google"),
             Some(Ok("4/abc".into()))
         );
-        assert_eq!(parse_redirect("/?state=evil&code=x", "s"), None);
-        assert_eq!(parse_redirect("/favicon.ico", "s"), None);
+        assert_eq!(parse_redirect("/?state=evil&code=x", "s", "Google"), None);
+        assert_eq!(parse_redirect("/favicon.ico", "s", "Google"), None);
         assert!(matches!(
-            parse_redirect("/?state=s&error=access_denied", "s"),
+            parse_redirect("/?state=s&error=access_denied", "s", "Google"),
             Some(Err(_))
         ));
     }

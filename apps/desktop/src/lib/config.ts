@@ -1,5 +1,25 @@
 /** The fixed values of the pages. Values only: helpers go to `utils.ts`. */
 
+/** Where the user can sign in, and what their own client needs besides an ID. */
+export const SERVICES = [
+  {
+    id: "google",
+    name: "Google",
+    origin: "your own Google Cloud project",
+    extra: { name: "secret", label: "Client secret", type: "password" },
+  },
+  {
+    id: "microsoft",
+    name: "Microsoft",
+    origin: "an app registered in Microsoft Entra",
+    extra: {
+      name: "tenant",
+      label: "Tenant ID (if the app is for one organization)",
+      type: "text",
+    },
+  },
+] as const;
+
 export const LEAD_MINUTES = [0, 1, 2, 5, 10, 15, 30];
 
 /** Without minutes it lasts until tomorrow. */

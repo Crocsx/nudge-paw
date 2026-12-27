@@ -1,9 +1,10 @@
 <script lang="ts">
   import * as api from "$lib/api";
+  import { SERVICES } from "$lib/config";
   import { formatTime } from "$lib/utils";
   import type { Attempt } from "$lib/types";
   import FeedForm from "./FeedForm.svelte";
-  import GoogleSignIn from "./GoogleSignIn.svelte";
+  import SignIn from "./SignIn.svelte";
 
   interface Props {
     status: api.Status;
@@ -12,7 +13,7 @@
 
   let { status, attempt }: Props = $props();
 
-  const google = $derived(status.google);
+  const connected = $derived(SERVICES.filter(({ id }) => status[id].connected));
   const nextEvent = $derived.by(() => {
     if (!status.nextEvent) return "Nothing timed in the next 24 hours";
     return `Next: ${status.nextEvent.title}, ${formatTime(status.nextEvent.start)}`;
@@ -41,16 +42,16 @@
 <section class="card space-y-4">
   <h2 class="font-semibold">Calendars</h2>
 
-  {#if google.connected || status.feeds.length}
+  {#if connected.length || status.feeds.length}
     <ul class="space-y-3">
-      {#if google.connected}
+      {#each connected as { id, name } (id)}
         {@render row(
-          google.account ?? "Google Calendar",
-          google.error,
+          status[id].account ?? `${name} Calendar`,
+          status[id].error,
           "Disconnect",
-          api.disconnectGoogle,
+          () => api.disconnect(id),
         )}
-      {/if}
+      {/each}
       {#each status.feeds as feed (feed.id)}
         {@render row(feed.name, feed.error, "Remove", () =>
           api.removeFeed(feed.id),
@@ -62,9 +63,11 @@
     <p class="hint">No calendar yet. Add one to get reminders.</p>
   {/if}
 
-  {#if !google.connected}
-    <GoogleSignIn {google} {attempt} />
-  {/if}
+  {#each SERVICES as service (service.id)}
+    {#if !status[service.id].connected}
+      <SignIn {service} status={status[service.id]} {attempt} />
+    {/if}
+  {/each}
 
   <FeedForm {attempt} />
 </section>

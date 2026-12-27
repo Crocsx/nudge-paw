@@ -14,10 +14,18 @@ export interface Settings {
   mutedUntil: string | null;
 }
 
-/** An OAuth client from the user's own Google Cloud project. */
-export interface GoogleClient {
-  id: string;
-  secret: string;
+/** Where the user can sign in. */
+export type Service = "google" | "microsoft";
+
+/** The user's own OAuth client: its ID, and what else the service needs. */
+export type Client = { id: string } & Record<string, string>;
+
+export interface AccountStatus {
+  /** Whether signing in works without entering a client. */
+  hasClient: boolean;
+  connected: boolean;
+  account: string | null;
+  error: string | null;
 }
 
 export interface CalendarEvent {
@@ -28,14 +36,7 @@ export interface CalendarEvent {
   joinUrl: string | null;
 }
 
-export interface Status {
-  google: {
-    /** Whether signing in works without entering a client. */
-    hasClient: boolean;
-    connected: boolean;
-    account: string | null;
-    error: string | null;
-  };
+export interface Status extends Record<Service, AccountStatus> {
   feeds: { id: string; name: string; error: string | null }[];
   nextEvent: CalendarEvent | null;
 }
@@ -63,10 +64,12 @@ export const mute = (minutes: number | null) =>
 export const unmute = () => invoke<void>("unmute");
 export const getStatus = () => invoke<Status>("get_status");
 /** Uses the built-in or remembered client when none is given. */
-export const connectGoogle = (client: GoogleClient | null) =>
-  invoke<boolean>("connect_google", { client });
-export const cancelConnect = () => invoke<void>("cancel_connect");
-export const disconnectGoogle = () => invoke<void>("disconnect_google");
+export const connect = (service: Service, client: Client | null) =>
+  invoke<boolean>("connect", { service, client });
+export const cancelConnect = (service: Service) =>
+  invoke<void>("cancel_connect", { service });
+export const disconnect = (service: Service) =>
+  invoke<void>("disconnect", { service });
 export const addFeed = (link: string) => invoke<void>("add_feed", { link });
 export const removeFeed = (id: string) => invoke<void>("remove_feed", { id });
 export const getAutostart = () => invoke<boolean>("get_autostart");

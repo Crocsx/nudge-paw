@@ -3,6 +3,8 @@ mod commands;
 mod config;
 mod feeds;
 mod google;
+mod microsoft;
+mod oauth;
 mod overlay;
 mod scheduler;
 mod secrets;
@@ -29,9 +31,9 @@ pub fn run() {
             commands::mute,
             commands::unmute,
             commands::get_status,
-            commands::connect_google,
+            commands::connect,
             commands::cancel_connect,
-            commands::disconnect_google,
+            commands::disconnect,
             commands::add_feed,
             commands::remove_feed,
             commands::get_autostart,
@@ -51,10 +53,10 @@ pub fn run() {
                 settings.update(|_| {})?;
             }
             app.manage(settings);
-            app.manage(google::Google::new());
+            app.manage(oauth::Connection::new(google::Google::default()));
+            app.manage(oauth::Connection::new(microsoft::Microsoft::default()));
             app.manage(scheduler::Scheduler::default());
             app.manage(overlay::Overlay::default());
-            app.manage(commands::CancelSignIn::default());
 
             tray::create(app)?;
             scheduler::start(app.handle());

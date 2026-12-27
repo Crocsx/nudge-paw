@@ -93,11 +93,12 @@ jobs:
             fs.writeFileSync(path, JSON.stringify(config, null, 2));
           '
 
-      # Without these the app asks for the user's own Google client.
+      # Without these the app asks for the user's own Google or Microsoft client.
       - run: pnpm --filter @nudge-paw/desktop tauri build --bundles ${{ matrix.bundles }}
         env:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          MICROSOFT_CLIENT_ID: ${{ secrets.MICROSOFT_CLIENT_ID }}
 
       - uses: actions/upload-artifact@v7
         with:

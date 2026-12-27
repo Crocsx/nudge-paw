@@ -1,5 +1,9 @@
 //! Google sign-in (OAuth for desktop apps: system browser, loopback redirect,
-//! PKCE) and read-only Calendar access. The user brings their own OAuth client.
+//! PKCE) and read-only Calendar access. Releases come with an OAuth client, and
+//! the user can bring their own.
+
+mod event;
+mod redirect;
 
 use std::time::{Duration, Instant};
 
@@ -8,20 +12,20 @@ use chrono::Utc;
 use reqwest::StatusCode;
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use sha2::{Digest, Sha256};
-use tokio::{
-    io::{AsyncReadExt, AsyncWriteExt},
-    net::{TcpListener, TcpStream},
-    sync::Mutex,
-};
+use tokio::{net::TcpListener, sync::Mutex};
 use url::Url;
 
-use crate::{
-    calendar::{Event, LOOK_AHEAD, RawEvent},
-    secrets::random_token,
-};
+use self::{event::RawEvent, redirect::wait_for_code};
 
-const SCOPE: &str = "https://www.googleapis.com/auth/calendar.readonly";
-const SIGN_IN_TIMEOUT: Duration = Duration::from_secs(300);
+use crate::{
+    calendar::Event,
+    config::{
+        GOOGLE_AUTH_URL, GOOGLE_CALENDAR_URL, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET,
+        GOOGLE_REVOKE_URL, GOOGLE_SCOPE, GOOGLE_TIMEOUT, GOOGLE_TOKEN_URL, LOOK_AHEAD,
+        SIGN_IN_TIMEOUT,
+    },
+    utils::random_token,
+};
 
 #[derive(Debug, PartialEq)]
 pub enum Error {
@@ -63,20 +67,35 @@ struct Endpoints {
 impl Default for Endpoints {
     fn default() -> Self {
         Self {
-            auth: "https://accounts.google.com/o/oauth2/v2/auth".into(),
-            token: "https://oauth2.googleapis.com/token".into(),
-            revoke: "https://oauth2.googleapis.com/revoke".into(),
-            calendar: "https://www.googleapis.com/calendar/v3".into(),
+            auth: GOOGLE_AUTH_URL.into(),
+            token: GOOGLE_TOKEN_URL.into(),
+            revoke: GOOGLE_REVOKE_URL.into(),
+            calendar: GOOGLE_CALENDAR_URL.into(),
         }
     }
 }
 
-/// The "Desktop app" OAuth client from the user's Google Cloud project.
+/// A "Desktop app" OAuth client from a Google Cloud project.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Client {
     pub id: String,
     pub secret: String,
+}
+
+impl Client {
+    /// The client this build came with, if any.
+    pub fn built_in() -> Option<Self> {
+        Self::from_build(GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET)
+    }
+
+    /// CI sets the variables to nothing when they are not configured.
+    fn from_build(id: Option<&str>, secret: Option<&str>) -> Option<Self> {
+        Some(Self {
+            id: id.filter(|id| !id.is_empty())?.into(),
+            secret: secret.unwrap_or_default().into(),
+        })
+    }
 }
 
 /// What is remembered between runs.
@@ -154,7 +173,7 @@ impl Google {
 
     fn with(endpoints: Endpoints) -> Self {
         let http = reqwest::Client::builder()
-            .timeout(Duration::from_secs(20))
+            .timeout(GOOGLE_TIMEOUT)
             .build()
             .expect("HTTP client");
         Self {
@@ -204,7 +223,7 @@ impl Google {
             ("client_id", client.id.as_str()),
             ("redirect_uri", &redirect),
             ("response_type", "code"),
-            ("scope", SCOPE),
+            ("scope", GOOGLE_SCOPE),
             ("code_challenge", &challenge(&verifier)),
             ("code_challenge_method", "S256"),
             ("state", &state),
@@ -228,7 +247,7 @@ impl Google {
             )
             .await?;
         // Google lets people untick individual permissions.
-        if !token.scope.split(' ').any(|s| s == SCOPE) {
+        if !token.scope.split(' ').any(|s| s == GOOGLE_SCOPE) {
             return Err(Error::Other(
                 "Calendar access was not granted. Connect again and tick the calendar permission."
                     .into(),
@@ -412,81 +431,11 @@ fn challenge(verifier: &str) -> String {
     URL_SAFE_NO_PAD.encode(Sha256::digest(verifier))
 }
 
-/// Serves the loopback redirect until Google's answer arrives.
-async fn wait_for_code(listener: &TcpListener, state: &str) -> Result<String, Error> {
-    loop {
-        let (mut stream, _) = listener.accept().await.map_err(other("Sign-in failed"))?;
-        // Browsers also open idle connections and ask for a favicon.
-        let read = tokio::time::timeout(Duration::from_secs(2), read_target(&mut stream)).await;
-        let Ok(Some(target)) = read else { continue };
-        let answer = parse_redirect(&target, state);
-        let (status, text) = match &answer {
-            Some(Ok(_)) => ("200 OK", "Connected! You can close this tab."),
-            Some(Err(_)) => ("200 OK", "Not connected. You can close this tab."),
-            None => ("404 Not Found", "Not found"),
-        };
-        let body = format!(
-            "<!doctype html><meta charset=utf-8><title>Nudge Paw</title>\
-             <body style=\"font:20px system-ui;text-align:center;margin-top:20vh\">{text}"
-        );
-        let _ = stream
-            .write_all(
-                format!(
-                    "HTTP/1.1 {status}\r\nContent-Type: text/html\r\n\
-                     Content-Length: {}\r\nConnection: close\r\n\r\n{body}",
-                    body.len()
-                )
-                .as_bytes(),
-            )
-            .await;
-        let _ = stream.shutdown().await;
-        if let Some(answer) = answer {
-            return answer;
-        }
-    }
-}
-
-/// Reads the request head and returns the path of `GET <path> HTTP/1.1`.
-async fn read_target(stream: &mut TcpStream) -> Option<String> {
-    let mut head = Vec::new();
-    let mut chunk = [0u8; 2048];
-    while !head.windows(4).any(|w| w == b"\r\n\r\n") {
-        let n = stream.read(&mut chunk).await.ok()?;
-        if n == 0 || head.len() > 32 * 1024 {
-            return None;
-        }
-        head.extend_from_slice(&chunk[..n]);
-    }
-    let head = String::from_utf8_lossy(&head);
-    let mut words = head.split_whitespace();
-    (words.next()? == "GET").then(|| words.next().map(Into::into))?
-}
-
-/// `None` when the request is not Google's answer to *this* sign-in.
-fn parse_redirect(target: &str, state: &str) -> Option<Result<String, Error>> {
-    let url = Url::parse("http://127.0.0.1").ok()?.join(target).ok()?;
-    let param = |name| {
-        url.query_pairs()
-            .find(|(key, _)| key == name)
-            .map(|(_, value)| value.into_owned())
-    };
-    if param("state")? != state {
-        return None;
-    }
-    if let Some(error) = param("error") {
-        let message = match error.as_str() {
-            "access_denied" => "Google access was declined.".into(),
-            _ => format!("Google sign-in failed: {error}"),
-        };
-        return Some(Err(Error::Other(message)));
-    }
-    param("code").map(Ok)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::sync::{Arc, Mutex as StdMutex};
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
     #[test]
     fn pkce_challenge_matches_rfc_7636() {
@@ -497,17 +446,14 @@ mod tests {
     }
 
     #[test]
-    fn redirect_must_carry_our_state() {
+    fn a_build_without_a_client_id_has_no_client() {
+        assert_eq!(Client::from_build(None, None), None);
+        assert_eq!(Client::from_build(Some(""), Some("")), None);
+        let client = Client::from_build(Some("id"), Some("secret")).unwrap();
         assert_eq!(
-            parse_redirect("/?state=s&code=4%2Fabc", "s"),
-            Some(Ok("4/abc".into()))
+            (client.id.as_str(), client.secret.as_str()),
+            ("id", "secret")
         );
-        assert_eq!(parse_redirect("/?state=evil&code=x", "s"), None);
-        assert_eq!(parse_redirect("/favicon.ico", "s"), None);
-        assert!(matches!(
-            parse_redirect("/?state=s&error=access_denied", "s"),
-            Some(Err(_))
-        ));
     }
 
     fn account(refresh_token: Option<&str>) -> Account {
@@ -556,7 +502,7 @@ mod tests {
                     (
                         "200 OK",
                         format!(
-                            r#"{{"access_token":"at","expires_in":3600,"refresh_token":"rt","scope":"{SCOPE}"}}"#
+                            r#"{{"access_token":"at","expires_in":3600,"refresh_token":"rt","scope":"{GOOGLE_SCOPE}"}}"#
                         ),
                     )
                 } else if request.starts_with("GET /cal/users/me/calendarList") {

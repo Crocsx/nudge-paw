@@ -87,7 +87,11 @@ jobs:
             fs.writeFileSync(path, JSON.stringify(config, null, 2));
           '
 
+      # Without these the app asks for the user's own Google client.
       - run: pnpm tauri build --bundles ${{ matrix.bundles }}
+        env:
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
 
       - uses: actions/upload-artifact@v7
         with:

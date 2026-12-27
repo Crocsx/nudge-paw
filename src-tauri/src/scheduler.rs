@@ -12,16 +12,13 @@ use tokio::sync::Notify;
 
 use crate::{
     calendar::{Event, merge},
+    config::{SYNC_FEEDS_EVERY, SYNC_GOOGLE_EVERY},
     feeds,
     google::{self, Account, Google},
     overlay, secrets,
     settings::{FeedInfo, SettingsStore},
     windows,
 };
-
-const SYNC_GOOGLE_EVERY: Duration = Duration::from_secs(120);
-/// Links return the whole calendar each time, and only change now and then.
-const SYNC_FEEDS_EVERY: Duration = Duration::from_secs(300);
 
 /// The Google account's name in [`Scheduler`] and in the keyring.
 pub const GOOGLE: &str = "google";
@@ -147,15 +144,11 @@ async fn sync_google(app: &AppHandle, google: &Google, scheduler: &Scheduler) {
             if let Some(account) = google.account().await {
                 let _ = save_account(&account).await;
             }
-            let error = Some(e.to_string());
-            scheduler.set(
-                app,
-                GOOGLE,
-                Source {
-                    error,
-                    ..Source::default()
-                },
-            );
+            let source = Source {
+                error: Some(e.to_string()),
+                ..Source::default()
+            };
+            scheduler.set(app, GOOGLE, source);
             // Otherwise reminders would silently stop.
             let _ = windows::show_settings(app);
         }

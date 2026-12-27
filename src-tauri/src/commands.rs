@@ -15,6 +15,7 @@ use crate::{
     scheduler::{self, GOOGLE, Scheduler, Source},
     secrets,
     settings::{FeedInfo, Pet, Settings, SettingsStore},
+    utils::random_token,
 };
 
 /// Lets the settings page give up on a sign-in the user abandoned.
@@ -32,8 +33,8 @@ pub struct Status {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct GoogleStatus {
-    /// Remembered from the last sign-in.
-    client_id: Option<String>,
+    /// Whether signing in works without entering a client.
+    has_client: bool,
     connected: bool,
     account: Option<String>,
     error: Option<String>,
@@ -119,7 +120,7 @@ pub async fn get_status(
     Ok(Status {
         google: GoogleStatus {
             connected: account.as_ref().is_some_and(|a| a.refresh_token.is_some()),
-            client_id: account.map(|a| a.client.id),
+            has_client: account.is_some() || Client::built_in().is_some(),
             account: source.account,
             error: source.error,
         },
@@ -136,8 +137,8 @@ pub async fn get_status(
     })
 }
 
-/// Signs in with the given client, or the remembered one. Resolves once signed
-/// in (true) or cancelled (false).
+/// Signs in with the given client, or else the one built in, or else the
+/// remembered one. Resolves once signed in (true) or cancelled (false).
 #[tauri::command]
 pub async fn connect_google(
     client: Option<Client>,
@@ -151,7 +152,10 @@ pub async fn connect_google(
             id: client.id.trim().into(),
             secret: client.secret.trim().into(),
         },
-        None => google.account().await.ok_or("Enter a client ID.")?.client,
+        None => match Client::built_in() {
+            Some(client) => client,
+            None => google.account().await.ok_or("Enter a client ID.")?.client,
+        },
     };
     let open = |url| {
         app.opener()
@@ -201,7 +205,7 @@ pub async fn add_feed(
     let host = url.host_str().unwrap_or("Calendar").to_owned();
     let feed = feeds::fetch(url.clone()).await?;
     let info = FeedInfo {
-        id: secrets::random_token(),
+        id: random_token(),
         name: feed.name.unwrap_or(host),
     };
     secrets::save(&scheduler::feed_secret(&info.id), url.into()).await?;

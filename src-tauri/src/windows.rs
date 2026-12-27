@@ -1,4 +1,8 @@
+//! The settings window.
+
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
+
+use crate::config::{APP_NAME, SETTINGS_SIZE};
 
 /// Opens the settings window, or brings it to the front. Must not run on the
 /// main thread, where creating a window deadlocks on Windows.
@@ -9,9 +13,8 @@ pub fn show_settings(app: &AppHandle) -> tauri::Result<()> {
         return window.set_focus();
     }
     WebviewWindowBuilder::new(app, "settings", WebviewUrl::App("index.html".into()))
-        .title("Nudge Paw")
-        .inner_size(460.0, 700.0)
-        // The page is laid out for exactly this size.
+        .title(APP_NAME)
+        .inner_size(SETTINGS_SIZE.0, SETTINGS_SIZE.1)
         .resizable(false)
         .maximizable(false)
         .center()

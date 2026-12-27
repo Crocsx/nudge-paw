@@ -1,10 +1,12 @@
+//! The tray icon and its menu.
+
 use tauri::{
     App,
     menu::{Menu, MenuItem, PredefinedMenuItem, Submenu},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
 };
 
-use crate::{commands, windows};
+use crate::{commands, config::APP_NAME, utils::log_error, windows};
 
 pub fn create(app: &App) -> tauri::Result<()> {
     let settings = MenuItem::with_id(app, "settings", "Settings", true, None::<&str>)?;
@@ -24,11 +26,11 @@ pub fn create(app: &App) -> tauri::Result<()> {
         ],
     )?;
     let separator = PredefinedMenuItem::separator(app)?;
-    let quit = MenuItem::with_id(app, "quit", "Quit Nudge Paw", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", format!("Quit {APP_NAME}"), true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&settings, &mute, &test, &separator, &quit])?;
 
     let mut tray = TrayIconBuilder::new()
-        .tooltip("Nudge Paw")
+        .tooltip(APP_NAME)
         .menu(&menu)
         // Linux does not report clicks and always opens the menu.
         .show_menu_on_left_click(false)
@@ -62,10 +64,4 @@ pub fn create(app: &App) -> tauri::Result<()> {
     }
     tray.build(app)?;
     Ok(())
-}
-
-fn log_error(result: Result<(), String>) {
-    if let Err(e) = result {
-        eprintln!("{e}");
-    }
 }

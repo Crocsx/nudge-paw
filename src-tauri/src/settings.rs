@@ -1,9 +1,11 @@
+//! What the user chose, kept in a JSON file.
+
 use std::{collections::HashMap, fs, path::PathBuf, sync::Mutex};
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
-const MAX_LEAD_MINUTES: u32 = 60;
+use crate::config::{DEFAULT_LEAD_MINUTES, MAX_LEAD_MINUTES};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -51,7 +53,7 @@ impl Default for Settings {
             pet: Pet::default(),
             outfits: HashMap::new(),
             walks: 0,
-            lead_minutes: 5,
+            lead_minutes: DEFAULT_LEAD_MINUTES,
             muted_until: None,
             feeds: Vec::new(),
         }

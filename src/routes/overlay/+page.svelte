@@ -2,16 +2,10 @@
   import { listen } from "@tauri-apps/api/event";
   import { onMount } from "svelte";
   import * as api from "$lib/api";
+  import SpeechBubble from "$lib/components/overlay/SpeechBubble.svelte";
+  import { MAX_PAUSE_MS, RESUME_MS, TRANSITION_MS } from "$lib/config";
   import { pets } from "$lib/pets";
-
-  /** Same length as the transitions in the styles below. */
-  const TRANSITION_MS = 900;
-
-  /** How long the pet waits for a mouse that rests on it. */
-  const MAX_PAUSE_MS = 8000;
-
-  /** Long enough to move the mouse from the pet to its speech bubble. */
-  const RESUME_MS = 600;
+  import { wait } from "$lib/utils";
 
   type Phase = "offstage" | "out" | "leaving";
 
@@ -21,20 +15,8 @@
   let bubble = $state<HTMLElement>();
   let animal = $state<HTMLElement>();
   let motion = $state<api.Motion>({ facesLeft: false, resting: false });
-  let now = $state(Date.now());
 
   const Pet = $derived(reminder && pets[reminder.pet].component);
-  const start = $derived(reminder ? new Date(reminder.event.start) : null);
-  const clock = $derived(
-    start?.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }),
-  );
-  const countdown = $derived.by(() => {
-    const minutes = start ? Math.ceil((start.getTime() - now) / 60_000) : 0;
-    return minutes > 0 ? `in ${minutes} min` : "now";
-  });
-
-  const wait = (ms: number) =>
-    new Promise((resolve) => setTimeout(resolve, ms));
 
   async function show(next: api.Reminder) {
     reminder = next;
@@ -106,11 +88,8 @@
       listen<api.Motion>("motion", ({ payload }) => (motion = payload)),
     ]);
     void listening.then(run);
-    const timer = setInterval(() => (now = Date.now()), 1000);
-    return () => {
-      clearInterval(timer);
+    return () =>
       void listening.then((stops) => stops.forEach((stop) => stop()));
-    };
   });
 </script>
 
@@ -127,35 +106,7 @@
         resumeTimer = setTimeout(() => pause(false), RESUME_MS);
       }}
     >
-      <div
-        bind:this={bubble}
-        class="relative mb-3 w-72 rounded-2xl border border-stone-200 bg-white px-4 py-3 text-stone-900 shadow-md"
-      >
-        <button
-          class="absolute top-2 right-2 size-6 cursor-pointer rounded-full text-stone-500 hover:bg-stone-100 hover:text-stone-900"
-          aria-label="Dismiss"
-          onclick={api.dismiss}
-        >
-          ✕
-        </button>
-        <p class="line-clamp-2 pr-6 leading-snug font-semibold">
-          {reminder.event.title}
-        </p>
-        <div class="mt-1 flex items-center justify-between gap-2">
-          <p class="text-sm text-stone-600">{clock} · {countdown}</p>
-          {#if reminder.event.joinUrl}
-            <button
-              class="cursor-pointer rounded-full bg-orange-700 px-3 py-1 text-sm font-medium text-white hover:bg-orange-800"
-              onclick={api.join}
-            >
-              Join
-            </button>
-          {/if}
-        </div>
-        <span
-          class="absolute -bottom-2 left-1/2 size-4 -translate-x-1/2 rotate-45 border-r border-b border-stone-200 bg-white"
-        ></span>
-      </div>
+      <SpeechBubble event={reminder.event} bind:element={bubble} />
       <div
         bind:this={animal}
         class={[

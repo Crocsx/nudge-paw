@@ -1,21 +1,15 @@
 <!-- Pick a pet and dress it up, with a stage to see the result. -->
 <script lang="ts">
-  import * as api from "./api";
-  import { petList, pets, type PetId } from "./pets";
-  import {
-    cosmetics,
-    rarity,
-    toggle,
-    wardrobe,
-    type CosmeticId,
-    type Rarity,
-    type Slot,
-  } from "./pets/cosmetics";
+  import * as api from "$lib/api";
+  import { petList, pets, type PetId } from "$lib/pets";
+  import { cosmetics, type CosmeticId, type Slot } from "$lib/pets/cosmetics";
+  import { rarity, toggle, wardrobe } from "$lib/pets/cosmetics/wardrobe";
+  import type { Attempt } from "$lib/types";
+  import CosmeticTile from "./CosmeticTile.svelte";
 
   interface Props {
     settings: api.Settings;
-    /** Runs an action and shows what went wrong, if anything. */
-    attempt: (action: () => Promise<unknown>) => Promise<boolean>;
+    attempt: Attempt;
     onpick: (pet: PetId) => void;
   }
 
@@ -26,14 +20,6 @@
     { id: "face", name: "Face" },
     { id: "neck", name: "Neck" },
   ];
-
-  /** Tiles stay light in dark mode, for the dark outlines of the drawings. */
-  const TILES: Record<Rarity, string> = {
-    common: "bg-stone-200",
-    rare: "bg-sky-200",
-    epic: "bg-violet-200",
-    legendary: "bg-amber-200",
-  };
 
   let slot = $state<Slot>("head");
   /** Shown on the stage while it is pointed at, even when still locked. */
@@ -144,63 +130,17 @@
   </fieldset>
 
   <div class="grid grid-cols-4 gap-2">
-    {#each items.filter((item) => item.slot === slot) as { id, name, walks, center: [x, y], component: Cosmetic } (id)}
-      {@render tile(id, name, walks, x, y, Cosmetic)}
+    {#each items.filter((item) => item.slot === slot) as item (item.id)}
+      <CosmeticTile
+        cosmetic={item}
+        worn={outfit.includes(item.id)}
+        locked={item.walks > settings.walks}
+        ontry={(on) => (trying = on ? item.id : null)}
+        onclick={() => wear(item.id)}
+      />
     {/each}
   </div>
 </section>
-
-{#snippet tile(
-  id: CosmeticId,
-  name: string,
-  walks: number,
-  x: number,
-  y: number,
-  Cosmetic: (typeof cosmetics)[CosmeticId]["component"],
-)}
-  <button
-    class="group cursor-pointer text-center text-xs outline-none aria-disabled:cursor-default"
-    aria-pressed={outfit.includes(id)}
-    aria-disabled={walks > settings.walks && !outfit.includes(id)}
-    onmouseenter={() => (trying = id)}
-    onmouseleave={() => (trying = null)}
-    onfocus={() => (trying = id)}
-    onblur={() => (trying = null)}
-    onclick={() => wear(id)}
-  >
-    <span
-      class={[
-        "relative block rounded-xl border-3 border-transparent p-1.5 group-hover:border-stone-400 group-focus-visible:border-stone-500 group-aria-pressed:border-orange-600",
-        TILES[rarity(walks)],
-      ]}
-    >
-      <svg
-        class={[
-          "w-full overflow-visible",
-          { "opacity-45": walks > settings.walks },
-        ]}
-        viewBox="{x - 32} {y - 26} 64 52"
-        stroke="#54413a"
-        stroke-width="2.6"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        aria-hidden="true"
-      >
-        <Cosmetic />
-      </svg>
-      {#if walks > settings.walks}
-        <span
-          class="absolute right-1 bottom-1 rounded-full bg-stone-800 px-1.5 py-0.5 text-[0.65rem] leading-none font-semibold text-white"
-        >
-          <span class="sr-only">Unlocks at</span>
-          {walks}
-          <span class="sr-only">walks</span>
-        </span>
-      {/if}
-    </span>
-    <span class="mt-1 block leading-tight">{name}</span>
-  </button>
-{/snippet}
 
 <style>
   /* A wall and a floor. */

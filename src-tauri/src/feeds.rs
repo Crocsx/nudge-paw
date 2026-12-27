@@ -1,7 +1,7 @@
 //! Calendars added by their private iCal link, which Google Calendar, Outlook
 //! and most other calendars offer.
 
-use std::{collections::HashMap, str::FromStr, time::Duration as StdDuration};
+use std::{collections::HashMap, str::FromStr};
 
 use calcard::{
     common::timezone::Tz,
@@ -14,11 +14,11 @@ use calcard::{
 use chrono::{DateTime, Duration, Utc};
 use url::Url;
 
-use crate::calendar::{Event, LOOK_AHEAD, find_join_url};
-
-/// More than any calendar repeats an event within a day, for the rare rules
-/// that repeat more often than daily.
-const SUB_DAILY_LIMIT: usize = 20_000;
+use crate::{
+    calendar::{Event, find_join_url},
+    config::{FEED_TIMEOUT, LOOK_AHEAD, SUB_DAILY_LIMIT},
+    utils::https_url,
+};
 
 pub struct Feed {
     pub name: Option<String>,
@@ -32,15 +32,12 @@ pub fn parse_link(link: &str) -> Result<Url, String> {
         Some((scheme, rest)) if scheme.eq_ignore_ascii_case("webcal") => format!("https://{rest}"),
         _ => link.to_owned(),
     };
-    Url::parse(&link)
-        .ok()
-        .filter(|url| url.scheme() == "https")
-        .ok_or_else(|| "Paste a link that starts with https:// or webcal://.".into())
+    https_url(&link).ok_or_else(|| "Paste a link that starts with https:// or webcal://.".into())
 }
 
 pub async fn fetch(url: Url) -> Result<Feed, String> {
     let client = reqwest::Client::builder()
-        .timeout(StdDuration::from_secs(30))
+        .timeout(FEED_TIMEOUT)
         .build()
         .map_err(|e| e.to_string())?;
     // The link is a secret, so keep it out of messages.

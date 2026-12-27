@@ -1,5 +1,6 @@
 mod calendar;
 mod commands;
+mod config;
 mod feeds;
 mod google;
 mod overlay;
@@ -7,6 +8,7 @@ mod scheduler;
 mod secrets;
 mod settings;
 mod tray;
+mod utils;
 mod windows;
 
 use tauri::{Manager, RunEvent};
@@ -43,7 +45,7 @@ pub fn run() {
             overlay::join,
         ])
         .setup(|app| {
-            let path = app.path().app_config_dir()?.join("settings.json");
+            let path = app.path().app_config_dir()?.join(config::SETTINGS_FILE);
             let (settings, first_launch) = settings::SettingsStore::load(path);
             if first_launch {
                 settings.update(|_| {})?;

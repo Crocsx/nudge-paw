@@ -14,7 +14,7 @@ export interface Settings {
   mutedUntil: string | null;
 }
 
-/** The OAuth client from the user's own Google Cloud project. */
+/** An OAuth client from the user's own Google Cloud project. */
 export interface GoogleClient {
   id: string;
   secret: string;
@@ -30,8 +30,8 @@ export interface CalendarEvent {
 
 export interface Status {
   google: {
-    /** Remembered from the last sign-in. */
-    clientId: string | null;
+    /** Whether signing in works without entering a client. */
+    hasClient: boolean;
     connected: boolean;
     account: string | null;
     error: string | null;
@@ -62,7 +62,7 @@ export const mute = (minutes: number | null) =>
   invoke<void>("mute", { minutes });
 export const unmute = () => invoke<void>("unmute");
 export const getStatus = () => invoke<Status>("get_status");
-/** Uses the remembered client when none is given. */
+/** Uses the built-in or remembered client when none is given. */
 export const connectGoogle = (client: GoogleClient | null) =>
   invoke<boolean>("connect_google", { client });
 export const cancelConnect = () => invoke<void>("cancel_connect");

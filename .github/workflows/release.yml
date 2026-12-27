@@ -11,6 +11,9 @@ on:
   # Only builds the installers, to try them out before merging.
   pull_request:
     paths: *paths
+  # GitHub refuses to publish a release when a workflow file changed on main
+  # while it was building. Start a new one from here then.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -114,7 +117,7 @@ jobs:
 
   # Runs only when both builds succeed, so a tag always has its installers.
   release:
-    if: github.event_name == 'push'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: [version, build]
     runs-on: ubuntu-latest
     permissions:
